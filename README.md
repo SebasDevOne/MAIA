@@ -20,6 +20,10 @@ La seguridad base usa Spring Security con tokens JWT firmados con HS256 y sin se
 
 El login valida contra `app_user` y `role`. Un usuario o un rol inactivo no puede entrar, y el mensaje de error es siempre el mismo ("Credenciales inválidas"), para no revelar si el correo existe. El primer administrador se puede crear desde el `.env` con `MAIA_BOOTSTRAP_ADMIN_*`; solo se inserta si ese correo no existe.
 
+El login también tiene un freno contra fuerza bruta. Después de 5 intentos fallidos con el mismo correo desde la misma IP, o de 50 fallidos desde una misma IP con cualquier correo, responde 429 con la cabecera `Retry-After` durante 15 minutos, incluso si la clave es correcta. Los dos límites cubren ataques distintos: el primero frena a quien prueba claves contra una cuenta, y el segundo a quien prueba muchos correos desde un mismo equipo. Lo dejé en memoria porque por ahora hay una sola instancia; con varias, cada una llevaría su propio conteo, así que lo movería a Redis o al API gateway.
+
+Las métricas de `/actuator/metrics` y `/actuator/prometheus` exigen el rol ADMIN, porque revelan volumen de trabajo y fallas internas.
+
 Si el módulo de usuarios necesita otro esquema (refresh tokens, OAuth), basta con reemplazar el paquete `com.maia.shared.security`, ya que el resto del código no depende de cómo se emite el token.
 
 ## 3. Módulo del agente (`com.maia.agent`)
@@ -31,7 +35,7 @@ El módulo sigue arquitectura hexagonal. El paquete `domain` contiene las reglas
 | HU | Qué hace el agente |
 |----|--------------------|
 | HU-24 | Toma el `priority_factor` del tipo de cliente del solicitante. Si el cliente no tiene tipo, usa 1.00, y el factor aplicado queda escrito en la justificación. |
-| HU-10 | Clasifica el ticket nuevo con el LLM, calcula `urgencia × impacto × factor`, asigna la prioridad por rango `[min, max)` y crea el `ticket_sla`. Con baja confianza o si el LLM falla, el ticket va a revisión humana. |
+| HU-10 | Clasifica el ticket nuevo con el LLM, calcula `urgencia × impacto × factor`, asigna la prioridad por rango `[min, max)` y crea el `ticket_sla`. Con baja confianza o una respuesta inválida, el ticket va a revisión humana; si el servicio de IA no responde, se reintenta (sección 3.3). |
 | HU-12 | Asigna al técnico elegible con menor carga; en empate gana el de mayor skill y luego el de menor id. Bloquea la fila del técnico para no pasarse de su capacidad. |
 | HU-15 | Revisa los tickets en riesgo: escala de nivel si se consumió el umbral del SLA o reasigna a otro técnico, respetando un tiempo de enfriamiento. |
 | HU-16 | Al llegar a `max_auto_reassignments`, o si no hay técnico elegible, se detiene y entrega el ticket a un humano (HANDOFF). |
@@ -42,7 +46,20 @@ Llamar al LLM puede tardar varios segundos. Si esa llamada ocurriera dentro de l
 
 La consecuencia que más me importaba es que el historial nunca queda sin autor. Cada fila que escribe el agente en `ticket_status_history` lleva el `decision_id` de la decisión que causó el cambio; de hecho, el adaptador rechaza una fila sin él. Si la segunda fase falla, no se confirma nada y el ticket sigue en NEW. Un barrido de recuperación retoma los tickets que llevan más de unos minutos en ese estado, lo cual también cubre eventos perdidos por un reinicio o por una cola llena.
 
-### 3.3 Contratos con los otros módulos
+### 3.3 Qué pasa cuando el servicio de IA falla
+
+Al principio cualquier falla del LLM se trataba como confianza 0 y el ticket iba directo a revisión. Sin embargo, eso mezclaba dos situaciones muy distintas. Si el servicio de Tomás se cae quince minutos, no tiene sentido mandar a los supervisores todos los tickets de ese rato; basta con esperar a que vuelva. En cambio, si el servicio responde algo que no se puede usar, reintentar no lo arregla. Por esta razón el agente ahora las separa:
+
+| Falla | Ejemplos | Qué hace el agente |
+|-------|----------|--------------------|
+| No disponible | Red caída, timeout, 5xx, 408, 429, circuito abierto | El ticket sigue en NEW y se reintenta con espera creciente: 5, 10, 20 minutos... (con tope). Al agotar `TRIAGE_MAX_ATTEMPTS` pasa a revisión. |
+| Respuesta inválida | 4xx, cuerpo vacío, JSON ilegible, categoría que no existe, urgencia fuera de 1 a 5 | Pasa a revisión de inmediato, con confianza 0. |
+
+Los intentos quedan en `ticket_triage_retry`, una tabla propia del agente, y la fila no se borra cuando el triage por fin funciona, para que quede constancia. Además, el cliente REST pasa por un circuit breaker (Resilience4j): si falla la mitad de las últimas 10 llamadas, el circuito se abre durante 30 segundos y las llamadas fallan de inmediato. Así, con el servicio caído, cada ticket no ocupa un hilo esperando 20 segundos de timeout.
+
+Un ticket que llega a revisión sin clasificar recibe además un SLA provisional, el de la prioridad MEDIUM (`MAIA_AGENT_TRIAGE_PROVISIONAL_PRIORITY`), aunque su `priority_id` sigue en NULL. Me parecía un contrasentido que justo el ticket que necesita a un humano fuera el único sin vencimiento y, por lo tanto, invisible para HU-14. Cuando el humano fija la prioridad y se publica `TicketPriorityChangedEvent`, el SLA se recalcula con la prioridad real.
+
+### 3.4 Contratos con los otros módulos
 
 | Contrato | Quién lo cumple | Estado |
 |----------|-----------------|--------|
@@ -63,9 +80,9 @@ El servicio de IA debe exponer `POST {MAIA_AGENT_LLM_BASE_URL}/v1/triage`. Si se
   "justification": "Falla de conectividad que afecta a todo el equipo" }
 ```
 
-Cualquier error, timeout (20 s por defecto), respuesta vacía o valor fuera de rango (una categoría que no esté en la lista, urgencia fuera de 1 a 5, confianza fuera de 0 a 1) se trata como confianza 0 y el ticket va a revisión humana. El stub se registra con `@ConditionalOnMissingBean`, así que cuando exista otra implementación del puerto, esa reemplaza al stub sin tocar el código del agente.
+Para el servicio de IA, el código HTTP importa: un 5xx, 408 o 429 le dice al agente "inténtalo más tarde", mientras que un 4xx le dice "esta solicitud no tiene arreglo" y el ticket va a revisión (sección 3.3). Si el servicio está sobrecargado, conviene que responda 429 o 503 y no 400. El stub se registra con `@ConditionalOnMissingBean`, así que cuando exista otra implementación del puerto, esa reemplaza al stub sin tocar el código del agente.
 
-### 3.4 Configuración en caliente
+### 3.5 Configuración en caliente
 
 Los parámetros del agente toman su valor inicial del `.env`. Al arrancar se copian a `agent_setting`, solo si la clave aún no existe, y desde ahí se cambian sin reiniciar:
 
@@ -79,9 +96,24 @@ PUT /api/agent/settings/CONFIDENCE_THRESHOLD   { "value": "0.85" }
 | `CONFIDENCE_THRESHOLD` | `MAIA_AGENT_CONFIDENCE_THRESHOLD=0.90` | Una confianza menor a este valor manda la decisión a revisión. |
 | `ESCALATION_COOLDOWN_MINUTES` | `MAIA_AGENT_ESCALATION_COOLDOWN_MINUTES=10` | Edad mínima de la asignación vigente antes de reasignar. |
 | `ESCALATION_SCAN_INTERVAL_MS` | `MAIA_AGENT_ESCALATION_SCAN_INTERVAL_MS=60000` | Espera entre barridos de tickets en riesgo. |
-| `TRIAGE_RECOVERY_AFTER_MINUTES` | `MAIA_AGENT_TRIAGE_RECOVERY_AFTER_MINUTES=5` | Minutos en NEW tras los cuales se reintenta el triage. |
+| `TRIAGE_RECOVERY_AFTER_MINUTES` | `MAIA_AGENT_TRIAGE_RECOVERY_AFTER_MINUTES=5` | Minutos en NEW tras los cuales se reintenta el triage. También es la espera base entre reintentos con el servicio de IA caído. |
+| `TRIAGE_MAX_ATTEMPTS` | `MAIA_AGENT_TRIAGE_MAX_ATTEMPTS=4` | Intentos con el servicio de IA caído antes de pasar el ticket a revisión (de 1 a 10). |
 
 Guardarlos en la base y no en memoria tiene un costo pequeño, una lectura por ciclo, pero garantiza que todas las instancias usen el mismo valor. Cada clave valida su tipo y su rango, y el endpoint responde 400 si el valor no sirve.
+
+### 3.6 Métricas
+
+El agente publica sus métricas con Micrometer, y se consultan en `/actuator/metrics` o en formato Prometheus en `/actuator/prometheus` (solo ADMIN).
+
+| Métrica | Qué mide |
+|---------|----------|
+| `maia.agent.triage{outcome}` | Resultado de cada triage: `assigned`, `unassigned`, `low_confidence`, `invalid_response`, `retry_scheduled`, `retries_exhausted`. |
+| `maia.agent.escalation{result}` | Tickets del barrido de riesgo: `reassigned`, `escalated`, `handed_off`, `skipped`, `failed`. |
+| `maia.agent.escalation.scans` | Barridos ejecutados. |
+| `maia.agent.llm.calls{outcome}` | Latencia de las llamadas al servicio de IA por resultado: `success`, `unavailable`, `invalid`. |
+| `maia.agent.llm.circuit.state` | Estado del circuito: 0 cerrado, 1 abierto, 2 semiabierto. |
+
+Las métricas del triage se registran después de confirmar la transacción, de modo que un triage que se revirtió no se cuenta. Con esto, por ejemplo, un aumento de `retry_scheduled` junto con el circuito en 1 indica que el servicio de IA está caído sin necesidad de consultar la base.
 
 ## 4. Cambios al esquema
 
@@ -92,7 +124,8 @@ Revisé las migraciones propuestas contra las HU y ajusté lo siguiente. Todo es
 - `customer_type.priority_factor` quedó con tope de 1.50. Con ese tope el puntaje máximo es 5 × 5 × 1.50 = 37.50, que cae dentro del rango CRITICAL (hasta 38.00). Sin el tope, un factor de 2.00 producía puntajes que ninguna prioridad contenía.
 - `agent_decision` exige que toda revisión tenga autor (`reviewed_at` y `reviewed_by` van juntos).
 - Se agregaron las transiciones del agente que faltaban: `ESCALATED → ASSIGNED`, `REOPENED → ASSIGNED` y `REOPENED → ESCALATED`.
-- `CONFIDENCE_THRESHOLD` ya no se siembra en V2, porque ahora sale del `.env` (sección 3.4).
+- `CONFIDENCE_THRESHOLD` ya no se siembra en V2, porque ahora sale del `.env` (sección 3.5).
+- V3 agrega `ticket_triage_retry`, 1:1 con `ticket`, con los intentos fallidos contra el servicio de IA. Preferí una tabla propia del agente en lugar de columnas nuevas en `ticket`, porque esa tabla es del módulo de tickets y esos datos solo le interesan al agente.
 
 Dejé tres columnas que podrían parecer redundantes, porque cada una tiene una razón. `ticket.priority_id` no siempre coincide con el rango de `priority_score`, ya que un supervisor puede cambiar la prioridad a mano. `auto_reassignment_count` cuenta solo las reasignaciones del agente, que no se distinguen de las manuales en `ticket_assignment`. `requires_review` es la marca que saca al ticket de los barridos y la usa también el módulo de revisión.
 
@@ -102,4 +135,6 @@ Un cambio de asignación que no cambia el estado (por ejemplo, de ASSIGNED a ASS
 
 El barrido de riesgo solo toma tickets en un estado desde el cual el agente puede llegar a ASSIGNED o ESCALATED según `ticket_status_transition`. Un ticket RESOLVED no es final, pero tampoco tiene sentido reasignarlo, por lo cual queda por fuera. Si a pesar de eso el catálogo no permite una transición, el agente lo registra como error y hace HANDOFF, en lugar de reintentar en cada ciclo.
 
-Por último, con varias instancias de la aplicación cada una ejecutaría su propio barrido. El código ya es seguro ante eso, porque usa bloqueo optimista del ticket y bloqueo de fila del técnico, aunque se repetiría trabajo. Si llegamos a desplegar más de una instancia, yo agregaría ShedLock para que solo una ejecute cada barrido.
+El escalamiento depende de HU-14: el agente solo actúa sobre los tickets que ese módulo marca con `at_risk`. Mientras HU-14 no esté lista, para probar o hacer la demo se puede usar `docs/demo/marcar-ticket-en-riesgo.sql`, que marca un ticket a mano y opcionalmente adelanta su vencimiento. Ese script es solo para ambientes locales.
+
+Por último, con varias instancias de la aplicación cada una ejecutaría su propio barrido. El código ya es seguro ante eso, porque usa bloqueo optimista del ticket y bloqueo de fila del técnico, aunque se repetiría trabajo. Si llegamos a desplegar más de una instancia, yo agregaría ShedLock para que solo una ejecute cada barrido, y movería el freno del login a Redis por la misma razón.
