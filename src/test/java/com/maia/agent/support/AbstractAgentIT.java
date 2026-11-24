@@ -1,0 +1,52 @@
+package com.maia.agent.support;
+
+import com.maia.agent.application.port.in.ManageAgentSettingsUseCase;
+import com.maia.agent.domain.setting.AgentSettingKey;
+import java.util.Arrays;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.testcontainers.containers.PostgreSQLContainer;
+
+/**
+ * Base de las pruebas de integracion: Postgres 16 real con las migraciones de Flyway.
+ * El contenedor se comparte entre clases (singleton) para no pagar el arranque en cada una.
+ * Los schedulers se apagan: cada prueba dispara el barrido a mano y de forma deterministica.
+ */
+@SpringBootTest(properties = "maia.agent.scheduling-enabled=false")
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+public abstract class AbstractAgentIT {
+
+    @ServiceConnection
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+
+    static {
+        POSTGRES.start();
+    }
+
+    @Autowired
+    protected JdbcTemplate jdbc;
+    @Autowired
+    protected TestData data;
+    @Autowired
+    private ManageAgentSettingsUseCase settings;
+
+    @BeforeEach
+    void resetDatabase() {
+        // Solo la prueba borra datos; el agente nunca lo hace
+        jdbc.execute("""
+                TRUNCATE ticket_status_history, ticket_assignment, agent_decision, ticket_sla, ticket_comment,
+                         solution_suggestion, notification, ticket, technician_skill, technician, requester,
+                         device, solution_article, app_user, customer, category
+                RESTART IDENTITY CASCADE
+                """);
+        String keys = String.join(",", Arrays.stream(AgentSettingKey.values()).map(k -> "'" + k.name() + "'").toList());
+        jdbc.update("DELETE FROM agent_setting WHERE setting_key IN (" + keys + ")");
+        settings.initializeDefaults();
+    }
+}

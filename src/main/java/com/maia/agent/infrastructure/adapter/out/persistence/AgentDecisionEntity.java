@@ -1,0 +1,69 @@
+package com.maia.agent.infrastructure.adapter.out.persistence;
+
+import com.maia.agent.domain.model.DecisionType;
+import com.maia.agent.domain.model.ReviewStatus;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Map;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/** Solo las columnas que escribe el agente; los campos de revision los maneja el modulo de revision. */
+@Entity
+@Table(name = "agent_decision")
+class AgentDecisionEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "ticket_id", nullable = false, updatable = false)
+    private Long ticketId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", nullable = false, length = 20, updatable = false)
+    private DecisionType type;
+
+    @Column(name = "justification", nullable = false, updatable = false, columnDefinition = "text")
+    private String justification;
+
+    @Column(name = "confidence", nullable = false, precision = 4, scale = 3, updatable = false)
+    private BigDecimal confidence;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "review_status", nullable = false, length = 20, updatable = false)
+    private ReviewStatus reviewStatus;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "payload", nullable = false, updatable = false, columnDefinition = "jsonb")
+    private Map<String, Object> payload;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    protected AgentDecisionEntity() {
+    }
+
+    AgentDecisionEntity(Long ticketId, DecisionType type, String justification, BigDecimal confidence,
+                        ReviewStatus reviewStatus, Map<String, Object> payload, Instant createdAt) {
+        this.ticketId = ticketId;
+        this.type = type;
+        this.justification = justification;
+        this.confidence = confidence;
+        this.reviewStatus = reviewStatus;
+        this.payload = payload;
+        this.createdAt = createdAt;
+    }
+
+    Long getId() {
+        return id;
+    }
+}

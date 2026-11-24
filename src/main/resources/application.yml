@@ -42,3 +42,31 @@ maia:
       email: ${MAIA_BOOTSTRAP_ADMIN_EMAIL:}
       password: ${MAIA_BOOTSTRAP_ADMIN_PASSWORD:}
       full-name: ${MAIA_BOOTSTRAP_ADMIN_NAME:Administrador MAIA}
+  agent:
+    # --- Valores INICIALES; despues se cambian en caliente por PUT /api/agent/settings/{clave} ---
+    confidence-threshold: ${MAIA_AGENT_CONFIDENCE_THRESHOLD:0.90}
+    escalation:
+      scan-interval-ms: ${MAIA_AGENT_ESCALATION_SCAN_INTERVAL_MS:60000}
+      cooldown-minutes: ${MAIA_AGENT_ESCALATION_COOLDOWN_MINUTES:10}
+      batch-size: ${MAIA_AGENT_ESCALATION_BATCH_SIZE:100}
+    triage:
+      recovery-after-minutes: ${MAIA_AGENT_TRIAGE_RECOVERY_AFTER_MINUTES:5}
+      recovery-interval-ms: ${MAIA_AGENT_TRIAGE_RECOVERY_INTERVAL_MS:120000}
+      recovery-batch-size: ${MAIA_AGENT_TRIAGE_RECOVERY_BATCH_SIZE:50}
+    # --- Fijos (requieren reinicio) ---
+    scheduling-enabled: ${MAIA_AGENT_SCHEDULING_ENABLED:true}
+    executor:
+      core-pool-size: ${MAIA_AGENT_EXECUTOR_CORE_POOL_SIZE:4}
+      max-pool-size: ${MAIA_AGENT_EXECUTOR_MAX_POOL_SIZE:8}
+      queue-capacity: ${MAIA_AGENT_EXECUTOR_QUEUE_CAPACITY:500}
+    llm:
+      # Vacio = se usa el stub. Con valor = cliente REST hacia el servicio de IA (Python)
+      base-url: ${MAIA_AGENT_LLM_BASE_URL:}
+      api-key: ${MAIA_AGENT_LLM_API_KEY:}
+      connect-timeout-ms: ${MAIA_AGENT_LLM_CONNECT_TIMEOUT_MS:3000}
+      read-timeout-ms: ${MAIA_AGENT_LLM_READ_TIMEOUT_MS:20000}
+      stub:
+        category-id: ${MAIA_AGENT_LLM_STUB_CATEGORY_ID:}
+        urgency: ${MAIA_AGENT_LLM_STUB_URGENCY:3}
+        impact: ${MAIA_AGENT_LLM_STUB_IMPACT:3}
+        confidence: ${MAIA_AGENT_LLM_STUB_CONFIDENCE:0.95}
