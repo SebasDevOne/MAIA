@@ -1,0 +1,4 @@
+maia:
+  security:
+    jwt:
+      secret: test-secret-que-tiene-mas-de-treinta-y-dos-caracteres

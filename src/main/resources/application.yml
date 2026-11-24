@@ -29,3 +29,16 @@ management:
     web:
       exposure:
         include: health
+
+maia:
+  security:
+    jwt:
+      # Minimo 32 caracteres. Obligatorio: la app no arranca sin el.
+      secret: ${MAIA_JWT_SECRET:}
+      issuer: maia-backend
+      ttl: ${MAIA_JWT_TTL:PT1H}
+    bootstrap-admin:
+      # Si se definen, crea el primer ADMIN al arrancar (solo si el correo no existe)
+      email: ${MAIA_BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${MAIA_BOOTSTRAP_ADMIN_PASSWORD:}
+      full-name: ${MAIA_BOOTSTRAP_ADMIN_NAME:Administrador MAIA}
