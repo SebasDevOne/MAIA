@@ -3,6 +3,8 @@ package com.maia.agent.application.port.out;
 import com.maia.agent.domain.model.DecisionType;
 import com.maia.agent.domain.model.ReviewStatus;
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -29,7 +31,8 @@ public interface DecisionLogPort {
             if (reviewStatus != ReviewStatus.NOT_REQUIRED && reviewStatus != ReviewStatus.PENDING) {
                 throw new IllegalArgumentException("El agente no puede registrar una decision ya revisada");
             }
-            payload = payload == null ? Map.of() : Map.copyOf(payload);
+            // Copia inmodificable que admite valores nulos (p. ej. cliente sin tipo) y conserva el orden
+            payload = payload == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(payload));
         }
     }
 }

@@ -38,11 +38,15 @@ class AgentInfrastructureIT extends AbstractAgentIT {
     @Autowired
     private MockMvc mvc;
     @Autowired
+    private org.springframework.context.ApplicationContext applicationContext;
+    @Autowired
     private ObjectMapper objectMapper;
 
     @Test
-    void withoutLlmUrlTheStubIsWired() {
-        assertThat(llmClient).isInstanceOf(StubLlmClient.class);
+    void anotherLlmImplementationReplacesTheStubWithoutCodeChanges() {
+        // El bean de prueba hace el papel del adaptador real de Tomas
+        assertThat(llmClient).isSameAs(llm);
+        assertThat(applicationContext.getBeansOfType(StubLlmClient.class)).isEmpty();
     }
 
     @Test

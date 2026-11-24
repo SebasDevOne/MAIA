@@ -1,0 +1,171 @@
+package com.maia.agent;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import com.maia.agent.application.port.in.RecoverPendingTriageUseCase;
+import com.maia.agent.support.AbstractAgentIT;
+import com.maia.shared.event.TicketCreatedEvent;
+import com.maia.shared.event.TicketPriorityChangedEvent;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/** HU-10 y HU-24 de punta a punta: evento -> triage -> prioridad, SLA, decision e historial. */
+class TriageFlowIT extends AbstractAgentIT {
+
+    @Autowired
+    private RecoverPendingTriageUseCase recovery;
+
+    private long networkCategory;
+    private long premiumRequester;
+
+    @BeforeEach
+    void setUpCatalog() {
+        networkCategory = data.category("Redes", 2);
+        premiumRequester = data.requester(data.customer("ACME", "PREMIUM"));
+    }
+
+    @Test
+    void confidentTriageClassifiesPrioritizesAndCreatesSla() {
+        llm.respond(networkCategory, 4, 3, "0.95");
+        long ticket = data.newTicket(premiumRequester, "VPN caida");
+
+        triageThroughEvent(ticket);
+
+        Map<String, Object> row = jdbc.queryForMap("""
+                SELECT t.category_id, t.urgency, t.impact, t.priority_score, p.name AS priority,
+                       t.required_support_level, t.requires_review
+                FROM ticket t JOIN priority p ON p.id = t.priority_id WHERE t.id = ?""", ticket);
+        assertThat(row.get("category_id")).isEqualTo(networkCategory);
+        assertThat(((Number) row.get("urgency")).intValue()).isEqualTo(4);
+        assertThat(((Number) row.get("impact")).intValue()).isEqualTo(3);
+        assertThat(row.get("priority_score").toString()).isEqualTo("15.00");   // 4 x 3 x 1.25
+        assertThat(row.get("priority")).isEqualTo("HIGH");
+        assertThat(((Number) row.get("required_support_level")).intValue()).isEqualTo(2);
+        assertThat(row.get("requires_review")).isEqualTo(false);
+
+        // SLA de HIGH (60 / 480 minutos) contado desde la creacion
+        assertThat(minutesFromCreation(ticket, "response_due_at")).isEqualTo(60);
+        assertThat(minutesFromCreation(ticket, "resolution_due_at")).isEqualTo(480);
+
+        Map<String, Object> decision = jdbc.queryForMap(
+                "SELECT id, justification, review_status, confidence, payload->>'factor' AS factor "
+                        + "FROM agent_decision WHERE ticket_id = ? AND type = 'TRIAGE'", ticket);
+        assertThat(decision.get("review_status")).isEqualTo("NOT_REQUIRED");
+        assertThat(decision.get("justification").toString()).contains("Factor de tipo de cliente aplicado: 1.25 (PREMIUM)");
+        assertThat(decision.get("factor")).isEqualTo("1.25");
+
+        // El cambio NEW -> IN_TRIAGE tiene autor: la decision TRIAGE
+        Map<String, Object> history = jdbc.queryForMap("""
+                SELECT h.decision_id, h.changed_by FROM ticket_status_history h
+                JOIN ticket_status s ON s.id = h.new_status_id
+                WHERE h.ticket_id = ? AND s.name = 'IN_TRIAGE'""", ticket);
+        assertThat(history.get("decision_id")).isEqualTo(decision.get("id"));
+        assertThat(history.get("changed_by")).isNull();
+    }
+
+    @Test
+    void lowConfidenceLeavesTicketForReviewWithPendingDecision() {
+        llm.respond(networkCategory, 2, 2, "0.40");
+        long ticket = data.newTicket(premiumRequester, "Algo raro");
+
+        triageThroughEvent(ticket);
+
+        assertThat(data.status(ticket)).isEqualTo("IN_TRIAGE");
+        assertThat(jdbc.queryForObject("SELECT requires_review FROM ticket WHERE id = ?", Boolean.class, ticket)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT review_status FROM agent_decision WHERE ticket_id = ?", String.class,
+                ticket)).isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_assignment WHERE ticket_id = ?", Integer.class,
+                ticket)).isZero();
+    }
+
+    @Test
+    void llmFailureSendsTicketToReviewWithZeroConfidence() {
+        llm.fail("timeout de 20s");
+        long ticket = data.newTicket(premiumRequester, "Sin servicio");
+
+        triageThroughEvent(ticket);
+
+        Map<String, Object> decision = jdbc.queryForMap(
+                "SELECT confidence, review_status, justification FROM agent_decision WHERE ticket_id = ?", ticket);
+        assertThat(decision.get("confidence").toString()).isEqualTo("0.000");
+        assertThat(decision.get("review_status")).isEqualTo("PENDING");
+        assertThat(decision.get("justification").toString()).contains("timeout de 20s");
+        assertThat(data.status(ticket)).isEqualTo("IN_TRIAGE");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_sla WHERE ticket_id = ?", Integer.class, ticket))
+                .isZero();
+    }
+
+    @Test
+    void customerWithoutTypeUsesNeutralFactor() {
+        llm.respond(networkCategory, 3, 2, "0.95");
+        long ticket = data.newTicket(data.requester(data.customer("Sin tipo", null)), "Lento");
+
+        triageThroughEvent(ticket);
+
+        assertThat(jdbc.queryForObject("SELECT priority_score FROM ticket WHERE id = ?", String.class, ticket))
+                .isEqualTo("6.00");
+        assertThat(jdbc.queryForObject("SELECT justification FROM agent_decision WHERE ticket_id = ?", String.class,
+                ticket)).contains("1.00 (cliente sin tipo");
+    }
+
+    @Test
+    void duplicatedEventIsIdempotent() {
+        long ticket = data.newTicket(premiumRequester, "Duplicado");
+
+        triageThroughEvent(ticket);
+        publishInTransaction(new TicketCreatedEvent(ticket));
+        recovery.recover();
+
+        await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(3)).until(() -> true);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND type = 'TRIAGE'",
+                Integer.class, ticket)).isEqualTo(1);
+        assertThat(llm.calls()).isEqualTo(1);
+    }
+
+    @Test
+    void recoveryPicksUpTicketsWhoseEventWasLost() {
+        long stale = data.newTicket(premiumRequester, "Evento perdido", Instant.now().minus(Duration.ofMinutes(10)));
+        long fresh = data.newTicket(premiumRequester, "Recien creado");
+
+        int processed = recovery.recover();
+
+        assertThat(processed).isEqualTo(1);
+        assertThat(data.status(stale)).isEqualTo("IN_TRIAGE");
+        assertThat(data.status(fresh)).isEqualTo("NEW");
+    }
+
+    @Test
+    void priorityChangeRecalculatesSla() {
+        llm.respond(networkCategory, 4, 3, "0.95");
+        long ticket = data.newTicket(premiumRequester, "Cambio de prioridad");
+        triageThroughEvent(ticket);
+        assertThat(minutesFromCreation(ticket, "resolution_due_at")).isEqualTo(480);
+
+        // Un supervisor (otro modulo) sube la prioridad a CRITICAL y publica el evento
+        jdbc.update("UPDATE ticket SET priority_id = (SELECT id FROM priority WHERE name = 'CRITICAL') WHERE id = ?",
+                ticket);
+        publishInTransaction(new TicketPriorityChangedEvent(ticket));
+
+        await().atMost(Duration.ofSeconds(10))
+                .until(() -> minutesFromCreation(ticket, "resolution_due_at") == 240);
+        assertThat(minutesFromCreation(ticket, "response_due_at")).isEqualTo(15);
+    }
+
+    private void triageThroughEvent(long ticket) {
+        publishInTransaction(new TicketCreatedEvent(ticket));
+        await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.queryForObject(
+                "SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND type = 'TRIAGE'", Integer.class,
+                ticket) > 0);
+        await().atMost(Duration.ofSeconds(5)).until(() -> !"NEW".equals(data.status(ticket)));
+    }
+
+    private long minutesFromCreation(long ticket, String column) {
+        return jdbc.queryForObject("SELECT round(extract(epoch FROM (s." + column + " - t.created_at)) / 60) "
+                + "FROM ticket_sla s JOIN ticket t ON t.id = s.ticket_id WHERE t.id = ?", Long.class, ticket);
+    }
+}

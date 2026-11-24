@@ -1,14 +1,32 @@
 package com.maia.agent.infrastructure.config;
 
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
+import com.maia.agent.application.port.in.TriageTicketUseCase;
 import com.maia.agent.application.port.out.AgentSettingsPort;
+import com.maia.agent.application.port.out.ClassificationCatalogPort;
+import com.maia.agent.application.port.out.CustomerFactorPort;
+import com.maia.agent.application.port.out.DecisionLogPort;
 import com.maia.agent.application.port.out.LlmClientPort;
 import com.maia.agent.application.port.out.RevisionPolicyPort;
+import com.maia.agent.application.port.out.SlaPolicyPort;
+import com.maia.agent.application.port.out.StatusHistoryPort;
+import com.maia.agent.application.port.out.StatusTransitionPort;
+import com.maia.agent.application.port.out.TicketPort;
+import com.maia.agent.application.port.out.TicketSlaPort;
+import com.maia.agent.application.port.out.UnitOfWorkPort;
 import com.maia.agent.application.service.AgentSettingsService;
+import com.maia.agent.application.service.AgentStatusChanger;
+import com.maia.agent.application.service.PostTriageAssignment;
+import com.maia.agent.application.service.RecalculateSlaService;
+import com.maia.agent.application.service.SlaPlanner;
+import com.maia.agent.application.service.TriageRecoveryService;
+import com.maia.agent.application.service.TriageService;
 import com.maia.agent.infrastructure.adapter.out.llm.RestLlmClientAdapter;
 import com.maia.agent.infrastructure.adapter.out.policy.ThresholdRevisionPolicyAdapter;
 import java.net.http.HttpClient;
+import java.time.Clock;
 import java.time.Duration;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,5 +68,44 @@ public class AgentApplicationConfig {
             clientBuilder.defaultHeader("X-Api-Key", llm.apiKey());
         }
         return new RestLlmClientAdapter(clientBuilder.build());
+    }
+
+    @Bean
+    AgentStatusChanger agentStatusChanger(StatusTransitionPort transitions, StatusHistoryPort history) {
+        return new AgentStatusChanger(transitions, history);
+    }
+
+    @Bean
+    SlaPlanner slaPlanner(SlaPolicyPort slaPolicies, TicketSlaPort ticketSla) {
+        return new SlaPlanner(slaPolicies, ticketSla);
+    }
+
+    /** Mientras no exista la asignacion automatica (HU-12) el ticket clasificado espera en IN_TRIAGE. */
+    @Bean
+    PostTriageAssignment postTriageAssignment() {
+        return ticket -> LoggerFactory.getLogger(AgentApplicationConfig.class)
+                .info("Ticket {} clasificado; la asignacion automatica aun no esta habilitada", ticket.id());
+    }
+
+    @Bean
+    TriageService triageService(TicketPort tickets, ClassificationCatalogPort catalog,
+                                CustomerFactorPort customerFactors, LlmClientPort llm,
+                                RevisionPolicyPort revisionPolicy, DecisionLogPort decisionLog,
+                                AgentStatusChanger statusChanger, SlaPlanner slaPlanner,
+                                PostTriageAssignment postTriageAssignment, UnitOfWorkPort unitOfWork) {
+        return new TriageService(tickets, catalog, customerFactors, llm, revisionPolicy, decisionLog, statusChanger,
+                slaPlanner, postTriageAssignment, unitOfWork);
+    }
+
+    @Bean
+    RecalculateSlaService recalculateSlaService(TicketPort tickets, SlaPlanner slaPlanner, UnitOfWorkPort unitOfWork) {
+        return new RecalculateSlaService(tickets, slaPlanner, unitOfWork);
+    }
+
+    @Bean
+    TriageRecoveryService triageRecoveryService(TicketPort tickets, TriageTicketUseCase triage,
+                                                ReadAgentSettingsUseCase settings, Clock clock,
+                                                AgentProperties properties) {
+        return new TriageRecoveryService(tickets, triage, settings, clock, properties.triage().recoveryBatchSize());
     }
 }

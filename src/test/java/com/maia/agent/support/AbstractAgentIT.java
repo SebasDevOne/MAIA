@@ -7,9 +7,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
@@ -20,6 +26,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @SpringBootTest(properties = "maia.agent.scheduling-enabled=false")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(AbstractAgentIT.TestLlmConfig.class)
 public abstract class AbstractAgentIT {
 
     @ServiceConnection
@@ -34,7 +41,13 @@ public abstract class AbstractAgentIT {
     @Autowired
     protected TestData data;
     @Autowired
+    protected ProgrammableLlmClient llm;
+    @Autowired
     private ManageAgentSettingsUseCase settings;
+    @Autowired
+    private ApplicationEventPublisher publisher;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void resetDatabase() {
@@ -48,5 +61,20 @@ public abstract class AbstractAgentIT {
         String keys = String.join(",", Arrays.stream(AgentSettingKey.values()).map(k -> "'" + k.name() + "'").toList());
         jdbc.update("DELETE FROM agent_setting WHERE setting_key IN (" + keys + ")");
         settings.initializeDefaults();
+        llm.reset();
+    }
+
+    /** Publica el evento dentro de una transaccion, como lo hara el modulo de tickets (AFTER_COMMIT). */
+    protected void publishInTransaction(Object event) {
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> publisher.publishEvent(event));
+    }
+
+    @TestConfiguration
+    static class TestLlmConfig {
+
+        @Bean
+        ProgrammableLlmClient programmableLlmClient() {
+            return new ProgrammableLlmClient();
+        }
     }
 }
