@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: maia-backend
+  # Lee el .env de la raiz como archivo de propiedades (las variables de entorno reales tienen prioridad)
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${MAIA_DB_URL:jdbc:postgresql://localhost:5432/maia}
+    username: ${MAIA_DB_USERNAME:maia}
+    password: ${MAIA_DB_PASSWORD:maia}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

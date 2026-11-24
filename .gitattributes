@@ -1,0 +1,5 @@
+# Fin de linea LF en el repositorio para que mvnw y los scripts funcionen en Linux/macOS
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.jar binary
