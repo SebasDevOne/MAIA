@@ -223,8 +223,14 @@ public class TriageService implements TriageTicketUseCase {
         payload.put("factor", factor.value());
         payload.put("requiresReview", true);
 
+        // Ningun ticket queda sin SLA: el que espera a un humano tambien debe vigilarse
+        Optional<String> provisionalSla = slaPlanner.planProvisional(ticket);
+        payload.put("provisionalSlaPriority", provisionalSla.orElse(null));
+
         String justification = "No se pudo clasificar automaticamente: " + reason
-                + ". Se trata como confianza 0 y pasa a revision humana. " + factor.describe() + ".";
+                + ". Se trata como confianza 0 y pasa a revision humana. " + factor.describe() + "."
+                + provisionalSla.map(p -> " SLA provisional de " + p + " hasta que un humano fije la prioridad.")
+                .orElse(" Sin SLA provisional: la prioridad configurada no existe en el catalogo.");
         Long decisionId = decisionLog.record(new AgentDecisionRecord(ticket.id(), DecisionType.TRIAGE,
                 justification, BigDecimal.ZERO, ReviewStatus.PENDING, payload));
         statusChanger.change(ticket, TicketStatus.IN_TRIAGE, decisionId, "Triage fallido: requiere revision");

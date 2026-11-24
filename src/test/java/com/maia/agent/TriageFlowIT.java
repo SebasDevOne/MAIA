@@ -119,6 +119,7 @@ class TriageFlowIT extends AbstractAgentIT {
         assertThat(decision.get("justification").toString()).contains("2 intento(s)").contains("timeout de 20s");
         assertThat(data.status(ticket)).isEqualTo("IN_TRIAGE");
         assertThat(llm.calls()).isEqualTo(2);
+        assertProvisionalMediumSla(ticket);
     }
 
     @Test
@@ -152,6 +153,31 @@ class TriageFlowIT extends AbstractAgentIT {
                 ticket)).contains("respuesta invalida").contains("400");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_triage_retry WHERE ticket_id = ?", Integer.class,
                 ticket)).isZero();
+        assertProvisionalMediumSla(ticket);
+    }
+
+    @Test
+    void provisionalSlaIsReplacedWhenAHumanSetsThePriority() {
+        llm.failWithInvalidResponse("400");
+        long ticket = data.newTicket(premiumRequester, "Revision humana");
+        triageThroughEvent(ticket);
+        assertProvisionalMediumSla(ticket);
+
+        // El modulo de revision fija la prioridad y publica el evento
+        jdbc.update("UPDATE ticket SET priority_id = (SELECT id FROM priority WHERE name = 'CRITICAL') WHERE id = ?",
+                ticket);
+        publishInTransaction(new TicketPriorityChangedEvent(ticket));
+
+        await().atMost(Duration.ofSeconds(10))
+                .until(() -> minutesFromCreation(ticket, "resolution_due_at") == 240);
+        assertThat(minutesFromCreation(ticket, "response_due_at")).isEqualTo(15);
+    }
+
+    /** SLA de MEDIUM (240 / 1440 minutos) sin asignarle esa prioridad al ticket. */
+    private void assertProvisionalMediumSla(long ticket) {
+        assertThat(minutesFromCreation(ticket, "response_due_at")).isEqualTo(240);
+        assertThat(minutesFromCreation(ticket, "resolution_due_at")).isEqualTo(1440);
+        assertThat(jdbc.queryForObject("SELECT priority_id FROM ticket WHERE id = ?", Long.class, ticket)).isNull();
     }
 
     @Test

@@ -103,8 +103,9 @@ public class AgentApplicationConfig {
     }
 
     @Bean
-    SlaPlanner slaPlanner(SlaPolicyPort slaPolicies, TicketSlaPort ticketSla) {
-        return new SlaPlanner(slaPolicies, ticketSla);
+    SlaPlanner slaPlanner(SlaPolicyPort slaPolicies, TicketSlaPort ticketSla, ClassificationCatalogPort catalog,
+                          AgentProperties properties) {
+        return new SlaPlanner(slaPolicies, ticketSla, catalog, properties.triage().provisionalPriority());
     }
 
     @Bean

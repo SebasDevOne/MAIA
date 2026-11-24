@@ -83,6 +83,7 @@ class TriageServiceTest {
         given(customerFactors.findForTicket(TICKET_ID)).willReturn(CustomerFactor.of("PREMIUM", new BigDecimal("1.25")));
         given(transitions.isAllowedForAgent(any(), any())).willReturn(true);
         given(decisionLog.record(any())).willReturn(99L);
+        given(slaPlanner.planProvisional(any())).willReturn(Optional.of("MEDIUM"));
         org.mockito.Mockito.doAnswer(inv -> savedTicket = inv.getArgument(0)).when(tickets).save(any());
     }
 
@@ -154,12 +155,16 @@ class TriageServiceTest {
         AgentDecisionRecord decision = capturedDecision();
         assertThat(decision.confidence()).isEqualByComparingTo("0");
         assertThat(decision.reviewStatus()).isEqualTo(ReviewStatus.PENDING);
-        assertThat(decision.justification()).contains("3 intento(s)").contains("timeout").contains("1.25 (PREMIUM)");
+        assertThat(decision.justification()).contains("3 intento(s)").contains("timeout").contains("1.25 (PREMIUM)")
+                .contains("SLA provisional de MEDIUM");
+        assertThat(decision.payload()).containsEntry("provisionalSlaPriority", "MEDIUM");
         assertThat(retries.attempts.get(TICKET_ID)).isEqualTo(3);
         assertThat(savedTicket.status()).isEqualTo(TicketStatus.IN_TRIAGE);
         assertThat(savedTicket.requiresReview()).isTrue();
         assertThat(savedTicket.categoryId()).isNull();
         verify(history).record(eq(TICKET_ID), eq(TicketStatus.NEW), eq(TicketStatus.IN_TRIAGE), eq(99L), any());
+        verify(slaPlanner).planProvisional(any());
+        verify(slaPlanner, never()).plan(any());
         verifyNoInteractions(assignment);
     }
 
@@ -173,6 +178,7 @@ class TriageServiceTest {
         assertThat(capturedDecision().confidence()).isEqualByComparingTo("0");
         assertThat(savedTicket.requiresReview()).isTrue();
         assertThat(retries.attempts).isEmpty();
+        verify(slaPlanner).planProvisional(any());
         verifyNoInteractions(assignment);
     }
 

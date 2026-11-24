@@ -54,6 +54,8 @@ maia:
       max-attempts: ${MAIA_AGENT_TRIAGE_MAX_ATTEMPTS:4}
       recovery-interval-ms: ${MAIA_AGENT_TRIAGE_RECOVERY_INTERVAL_MS:120000}
       recovery-batch-size: ${MAIA_AGENT_TRIAGE_RECOVERY_BATCH_SIZE:50}
+      # Prioridad cuyo SLA se aplica mientras un ticket sin clasificar espera revision humana
+      provisional-priority: ${MAIA_AGENT_TRIAGE_PROVISIONAL_PRIORITY:MEDIUM}
     # --- Fijos (requieren reinicio) ---
     scheduling-enabled: ${MAIA_AGENT_SCHEDULING_ENABLED:true}
     executor:

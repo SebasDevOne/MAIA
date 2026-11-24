@@ -4,6 +4,7 @@ import com.maia.agent.domain.setting.AgentSettingKey;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.EnumMap;
@@ -35,6 +36,7 @@ public record AgentProperties(
     public record Triage(
             @DefaultValue("5") int recoveryAfterMinutes,
             @DefaultValue("4") int maxAttempts,
+            @NotBlank @DefaultValue("MEDIUM") String provisionalPriority,
             @Min(5000) @DefaultValue("120000") long recoveryIntervalMs,
             @Min(1) @Max(1000) @DefaultValue("50") int recoveryBatchSize) {
     }
