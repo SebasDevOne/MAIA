@@ -9,5 +9,6 @@ import com.maia.agent.domain.model.AgentTicket;
 @FunctionalInterface
 public interface PostTriageAssignment {
 
-    void assignAfterTriage(AgentTicket ticket);
+    /** Devuelve true si el ticket quedo asignado a un tecnico. */
+    boolean assignAfterTriage(AgentTicket ticket);
 }

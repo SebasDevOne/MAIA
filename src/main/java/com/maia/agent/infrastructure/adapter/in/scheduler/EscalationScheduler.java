@@ -2,6 +2,7 @@ package com.maia.agent.infrastructure.adapter.in.scheduler;
 
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.in.ScanAtRiskTicketsUseCase;
+import com.maia.agent.application.port.out.AgentMetricsPort;
 import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,10 +26,13 @@ class EscalationScheduler implements SchedulingConfigurer {
 
     private final ScanAtRiskTicketsUseCase scanAtRiskTickets;
     private final ReadAgentSettingsUseCase settings;
+    private final AgentMetricsPort metrics;
 
-    EscalationScheduler(ScanAtRiskTicketsUseCase scanAtRiskTickets, ReadAgentSettingsUseCase settings) {
+    EscalationScheduler(ScanAtRiskTicketsUseCase scanAtRiskTickets, ReadAgentSettingsUseCase settings,
+                        AgentMetricsPort metrics) {
         this.scanAtRiskTickets = scanAtRiskTickets;
         this.settings = settings;
+        this.metrics = metrics;
     }
 
     @Override
@@ -46,7 +50,7 @@ class EscalationScheduler implements SchedulingConfigurer {
 
     private void runSafely() {
         try {
-            scanAtRiskTickets.scan();
+            metrics.escalationScanFinished(scanAtRiskTickets.scan());
         } catch (RuntimeException ex) {
             log.error("Fallo el barrido de tickets en riesgo", ex);
         }

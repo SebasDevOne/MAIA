@@ -10,6 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
+import com.maia.agent.application.port.out.AgentMetricsPort;
+import com.maia.agent.application.port.out.AgentMetricsPort.TriageOutcome;
 import com.maia.agent.application.port.out.ClassificationCatalogPort;
 import com.maia.agent.application.port.out.CustomerFactorPort;
 import com.maia.agent.application.port.out.DecisionLogPort;
@@ -62,6 +64,7 @@ class TriageServiceTest {
     private final PostTriageAssignment assignment = mock(PostTriageAssignment.class);
     private final ReadAgentSettingsUseCase settings = mock(ReadAgentSettingsUseCase.class);
     private final InMemoryRetries retries = new InMemoryRetries();
+    private final AgentMetricsPort metrics = mock(AgentMetricsPort.class);
 
     private TriageService service;
     private AgentTicket savedTicket;
@@ -70,7 +73,7 @@ class TriageServiceTest {
     void setUp() {
         service = new TriageService(tickets, catalog, customerFactors, llm, revisionPolicy, decisionLog,
                 new AgentStatusChanger(transitions, history), slaPlanner, assignment, new DirectUnitOfWork(),
-                retries, settings, Clock.fixed(NOW, ZoneOffset.UTC));
+                retries, settings, Clock.fixed(NOW, ZoneOffset.UTC), metrics);
         given(settings.triageMaxAttempts()).willReturn(3);
         given(settings.triageRecoveryAge()).willReturn(Duration.ofMinutes(5));
         given(tickets.findById(TICKET_ID)).willAnswer(inv -> Optional.of(ticketIn(TicketStatus.NEW)));
@@ -112,6 +115,17 @@ class TriageServiceTest {
         verify(history).record(TICKET_ID, TicketStatus.NEW, TicketStatus.IN_TRIAGE, 99L, "Clasificacion del agente");
         verify(slaPlanner).plan(any());
         verify(assignment).assignAfterTriage(any());
+        verify(metrics).triageFinished(TriageOutcome.UNASSIGNED);   // el doble de asignacion devuelve false
+    }
+
+    @Test
+    void assignedTicketIsReportedAsAssigned() {
+        given(llm.classify(any())).willReturn(new TriageResult(7L, 4, 3, new BigDecimal("0.95"), "Falla de red"));
+        given(assignment.assignAfterTriage(any())).willReturn(true);
+
+        service.triage(TICKET_ID);
+
+        verify(metrics).triageFinished(TriageOutcome.ASSIGNED);
     }
 
     @Test
@@ -126,6 +140,7 @@ class TriageServiceTest {
         assertThat(savedTicket.status()).isEqualTo(TicketStatus.IN_TRIAGE);
         verify(slaPlanner).plan(any());
         verify(assignment, never()).assignAfterTriage(any());
+        verify(metrics).triageFinished(TriageOutcome.LOW_CONFIDENCE);
     }
 
     @Test
@@ -142,6 +157,7 @@ class TriageServiceTest {
 
         // Sin decision, sin cambio de estado y sin guardar el ticket: sigue en NEW
         verifyNoInteractions(decisionLog, history, slaPlanner, assignment);
+        verify(metrics, org.mockito.Mockito.times(2)).triageFinished(TriageOutcome.RETRY_SCHEDULED);
         verify(tickets, never()).save(any());
     }
 
@@ -166,6 +182,7 @@ class TriageServiceTest {
         verify(slaPlanner).planProvisional(any());
         verify(slaPlanner, never()).plan(any());
         verifyNoInteractions(assignment);
+        verify(metrics).triageFinished(TriageOutcome.RETRIES_EXHAUSTED);
     }
 
     @Test
@@ -179,6 +196,7 @@ class TriageServiceTest {
         assertThat(savedTicket.requiresReview()).isTrue();
         assertThat(retries.attempts).isEmpty();
         verify(slaPlanner).planProvisional(any());
+        verify(metrics).triageFinished(TriageOutcome.INVALID_RESPONSE);
         verifyNoInteractions(assignment);
     }
 
@@ -210,7 +228,7 @@ class TriageServiceTest {
 
         service.triage(TICKET_ID);
 
-        verifyNoInteractions(llm, decisionLog, history, slaPlanner, assignment);
+        verifyNoInteractions(llm, decisionLog, history, slaPlanner, assignment, metrics);
         verify(tickets, never()).save(any());
     }
 
@@ -222,7 +240,7 @@ class TriageServiceTest {
 
         service.triage(TICKET_ID);
 
-        verifyNoInteractions(decisionLog, history, slaPlanner, assignment);
+        verifyNoInteractions(decisionLog, history, slaPlanner, assignment, metrics);
     }
 
     private AgentDecisionRecord capturedDecision() {

@@ -2,6 +2,8 @@ package com.maia.agent.application.service;
 
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.in.TriageTicketUseCase;
+import com.maia.agent.application.port.out.AgentMetricsPort;
+import com.maia.agent.application.port.out.AgentMetricsPort.TriageOutcome;
 import com.maia.agent.application.port.out.ClassificationCatalogPort;
 import com.maia.agent.application.port.out.CustomerFactorPort;
 import com.maia.agent.application.port.out.DecisionLogPort;
@@ -31,6 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -66,12 +69,13 @@ public class TriageService implements TriageTicketUseCase {
     private final TriageRetryPort retries;
     private final ReadAgentSettingsUseCase settings;
     private final Clock clock;
+    private final AgentMetricsPort metrics;
 
     public TriageService(TicketPort tickets, ClassificationCatalogPort catalog, CustomerFactorPort customerFactors,
                          LlmClientPort llm, RevisionPolicyPort revisionPolicy, DecisionLogPort decisionLog,
                          AgentStatusChanger statusChanger, SlaPlanner slaPlanner, PostTriageAssignment assignment,
                          UnitOfWorkPort unitOfWork, TriageRetryPort retries, ReadAgentSettingsUseCase settings,
-                         Clock clock) {
+                         Clock clock, AgentMetricsPort metrics) {
         this.tickets = tickets;
         this.catalog = catalog;
         this.customerFactors = customerFactors;
@@ -85,6 +89,7 @@ public class TriageService implements TriageTicketUseCase {
         this.retries = retries;
         this.settings = settings;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     @Override
@@ -103,8 +108,16 @@ public class TriageService implements TriageTicketUseCase {
         LlmOutcome outcome = callLlm(request.get());
 
         // Fase 2: transaccion corta; ante conflicto de version se reintenta una vez
-        ConflictRetry.runWithSingleRetry("Triage", ticketId,
-                () -> unitOfWork.inTransaction(() -> applyOutcome(ticketId, outcome)));
+        AtomicReference<Optional<TriageOutcome>> result = new AtomicReference<>(Optional.empty());
+        boolean done = ConflictRetry.runWithSingleRetry("Triage", ticketId,
+                () -> unitOfWork.inTransaction(() -> {
+                    result.set(applyOutcome(ticketId, outcome));
+                    return true;
+                }));
+        if (done) {
+            // Ya confirmado: la metrica no cuenta lo que se revirtio
+            result.get().ifPresent(metrics::triageFinished);
+        }
     }
 
     private LlmOutcome callLlm(TriageRequest request) {
@@ -120,10 +133,11 @@ public class TriageService implements TriageTicketUseCase {
         }
     }
 
-    private boolean applyOutcome(Long ticketId, LlmOutcome outcome) {
+    /** Vacio si otro trabajador ya tomo el ticket. */
+    private Optional<TriageOutcome> applyOutcome(Long ticketId, LlmOutcome outcome) {
         Optional<AgentTicket> found = tickets.findById(ticketId).filter(AgentTicket::isAwaitingTriage);
         if (found.isEmpty()) {
-            return false;
+            return Optional.empty();
         }
         AgentTicket ticket = found.get();
         CustomerFactor factor = customerFactors.findForTicket(ticketId);
@@ -132,24 +146,26 @@ public class TriageService implements TriageTicketUseCase {
         if (outcome.unavailable()) {
             Optional<String> exhausted = registerUnavailable(ticketId, outcome.failure());
             if (exhausted.isEmpty()) {
-                return true;   // sigue en NEW: la recuperacion lo reintenta
+                return Optional.of(TriageOutcome.RETRY_SCHEDULED);   // sigue en NEW: la recuperacion lo reintenta
             }
             sendToReviewWithoutClassification(ticket, factor, exhausted.get());
             tickets.save(ticket);
-            return true;
+            return Optional.of(TriageOutcome.RETRIES_EXHAUSTED);
         }
 
         Optional<String> problem = outcome.failure() != null
                 ? Optional.of("el LLM dio una respuesta invalida (" + outcome.failure() + ")")
                 : TriageResultValidator.problemWith(outcome.result(), categories);
 
+        TriageOutcome result;
         if (problem.isPresent()) {
             sendToReviewWithoutClassification(ticket, factor, problem.get());
+            result = TriageOutcome.INVALID_RESPONSE;
         } else {
-            applyClassification(ticket, factor, outcome.result(), categories);
+            result = applyClassification(ticket, factor, outcome.result(), categories);
         }
         tickets.save(ticket);
-        return true;
+        return Optional.of(result);
     }
 
     /** Registra el intento fallido; devuelve el motivo si ya no quedan intentos. */
@@ -169,8 +185,8 @@ public class TriageService implements TriageTicketUseCase {
         return Optional.empty();
     }
 
-    private void applyClassification(AgentTicket ticket, CustomerFactor factor, TriageResult result,
-                                     List<Category> categories) {
+    private TriageOutcome applyClassification(AgentTicket ticket, CustomerFactor factor, TriageResult result,
+                                              List<Category> categories) {
         Category category = categories.stream().filter(c -> c.id().equals(result.categoryId())).findFirst()
                 .orElseThrow();
         BigDecimal score = PriorityCalculator.score(result.urgency(), result.impact(), factor);
@@ -209,9 +225,10 @@ public class TriageService implements TriageTicketUseCase {
         statusChanger.change(ticket, TicketStatus.IN_TRIAGE, decisionId, "Clasificacion del agente");
         slaPlanner.plan(ticket);
 
-        if (!needsReview) {
-            assignment.assignAfterTriage(ticket);
+        if (needsReview) {
+            return TriageOutcome.LOW_CONFIDENCE;
         }
+        return assignment.assignAfterTriage(ticket) ? TriageOutcome.ASSIGNED : TriageOutcome.UNASSIGNED;
     }
 
     private void sendToReviewWithoutClassification(AgentTicket ticket, CustomerFactor factor, String reason) {

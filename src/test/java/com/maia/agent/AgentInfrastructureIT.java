@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
+import com.maia.agent.application.port.out.AgentMetricsPort;
 import com.maia.agent.application.port.out.DecisionLogPort;
 import com.maia.agent.application.port.out.DecisionLogPort.AgentDecisionRecord;
 import com.maia.agent.application.port.out.LlmClientPort;
@@ -41,6 +42,8 @@ class AgentInfrastructureIT extends AbstractAgentIT {
     private org.springframework.context.ApplicationContext applicationContext;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private AgentMetricsPort metrics;
 
     @Test
     void anotherLlmImplementationReplacesTheStubWithoutCodeChanges() {
@@ -95,6 +98,24 @@ class AgentInfrastructureIT extends AbstractAgentIT {
 
         mvc.perform(get("/api/agent/settings").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void agentMetricsAreExposedOnlyToAdmins() throws Exception {
+        metrics.triageFinished(AgentMetricsPort.TriageOutcome.RETRY_SCHEDULED);
+        data.user("ADMIN", "admin@maia.local", "clave-segura");
+        data.user("TECHNICIAN", "tec@maia.local", "clave-segura");
+
+        mvc.perform(get("/actuator/metrics/maia.agent.triage")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/actuator/metrics/maia.agent.triage")
+                        .header("Authorization", "Bearer " + login("tec@maia.local", "clave-segura")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/metrics/maia.agent.triage")
+                        .header("Authorization", "Bearer " + login("admin@maia.local", "clave-segura")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableTags[?(@.tag == 'outcome')].values[0]").value("retry_scheduled"));
+        // El health sigue abierto para el balanceador
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
 
     private String login(String email, String password) throws Exception {

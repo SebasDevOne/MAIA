@@ -42,14 +42,15 @@ public class AutoAssignmentService implements PostTriageAssignment {
     }
 
     @Override
-    public void assignAfterTriage(AgentTicket ticket) {
+    public boolean assignAfterTriage(AgentTicket ticket) {
         Optional<Allocation> allocation =
                 allocator.allocate(ticket.categoryId(), ticket.requiredSupportLevel(), Set.of());
         if (allocation.isPresent()) {
             assign(ticket, allocation.get());
-        } else {
-            leaveUnassigned(ticket);
+            return true;
         }
+        leaveUnassigned(ticket);
+        return false;
     }
 
     private void assign(AgentTicket ticket, Allocation allocation) {
