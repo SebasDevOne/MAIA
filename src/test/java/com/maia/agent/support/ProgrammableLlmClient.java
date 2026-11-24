@@ -41,6 +41,12 @@ public class ProgrammableLlmClient implements LlmClientPort {
         };
     }
 
+    public void failWithInvalidResponse(String reason) {
+        behavior = request -> {
+            throw new LlmInvalidResponseException(reason);
+        };
+    }
+
     public int calls() {
         return calls.get();
     }

@@ -13,4 +13,6 @@ public interface ReadAgentSettingsUseCase {
     Duration escalationScanInterval();
 
     Duration triageRecoveryAge();
+
+    int triageMaxAttempts();
 }

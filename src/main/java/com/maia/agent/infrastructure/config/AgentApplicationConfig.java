@@ -9,6 +9,7 @@ import com.maia.agent.application.port.out.ClassificationCatalogPort;
 import com.maia.agent.application.port.out.CustomerFactorPort;
 import com.maia.agent.application.port.out.DecisionLogPort;
 import com.maia.agent.application.port.out.LlmClientPort;
+import com.maia.agent.application.port.out.LlmClientPort.LlmUnavailableException;
 import com.maia.agent.application.port.out.RevisionPolicyPort;
 import com.maia.agent.application.port.out.SlaPolicyPort;
 import com.maia.agent.application.port.out.StatusHistoryPort;
@@ -16,6 +17,7 @@ import com.maia.agent.application.port.out.StatusTransitionPort;
 import com.maia.agent.application.port.out.TechnicianPort;
 import com.maia.agent.application.port.out.TicketPort;
 import com.maia.agent.application.port.out.TicketSlaPort;
+import com.maia.agent.application.port.out.TriageRetryPort;
 import com.maia.agent.application.port.out.UnitOfWorkPort;
 import com.maia.agent.application.service.AgentSettingsService;
 import com.maia.agent.application.service.AgentStatusChanger;
@@ -28,8 +30,11 @@ import com.maia.agent.application.service.SlaPlanner;
 import com.maia.agent.application.service.TechnicianAllocator;
 import com.maia.agent.application.service.TriageRecoveryService;
 import com.maia.agent.application.service.TriageService;
+import com.maia.agent.infrastructure.adapter.out.llm.CircuitBreakerLlmClient;
 import com.maia.agent.infrastructure.adapter.out.llm.RestLlmClientAdapter;
 import com.maia.agent.infrastructure.adapter.out.policy.ThresholdRevisionPolicyAdapter;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
@@ -56,10 +61,26 @@ public class AgentApplicationConfig {
         return new ThresholdRevisionPolicyAdapter(settings);
     }
 
+    /** Circuit breaker del servicio de IA: solo cuentan como falla las indisponibilidades. */
+    @Bean
+    @ConditionalOnExpression("!'${maia.agent.llm.base-url:}'.isBlank()")
+    CircuitBreaker llmCircuitBreaker(AgentProperties properties) {
+        AgentProperties.CircuitBreaker cb = properties.llm().circuitBreaker();
+        CircuitBreakerConfig config = CircuitBreakerConfig.custom()
+                .failureRateThreshold(cb.failureRateThreshold())
+                .slidingWindowSize(cb.slidingWindowSize())
+                .minimumNumberOfCalls(cb.minimumNumberOfCalls())
+                .waitDurationInOpenState(Duration.ofSeconds(cb.openStateSeconds()))
+                .recordExceptions(LlmUnavailableException.class)
+                .build();
+        return CircuitBreaker.of("maia-llm", config);
+    }
+
     /** Cliente real del servicio de IA; solo existe si hay URL configurada. Si no, aplica el stub. */
     @Bean
     @ConditionalOnExpression("!'${maia.agent.llm.base-url:}'.isBlank()")
-    LlmClientPort restLlmClient(AgentProperties properties, RestClient.Builder builder) {
+    LlmClientPort restLlmClient(AgentProperties properties, RestClient.Builder builder,
+                                CircuitBreaker llmCircuitBreaker) {
         AgentProperties.Llm llm = properties.llm();
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(llm.connectTimeoutMs()))
@@ -73,7 +94,7 @@ public class AgentApplicationConfig {
             // Autenticacion servicio a servicio con el modulo de IA
             clientBuilder.defaultHeader("X-Api-Key", llm.apiKey());
         }
-        return new RestLlmClientAdapter(clientBuilder.build());
+        return new CircuitBreakerLlmClient(new RestLlmClientAdapter(clientBuilder.build()), llmCircuitBreaker);
     }
 
     @Bean
@@ -104,9 +125,10 @@ public class AgentApplicationConfig {
                                 CustomerFactorPort customerFactors, LlmClientPort llm,
                                 RevisionPolicyPort revisionPolicy, DecisionLogPort decisionLog,
                                 AgentStatusChanger statusChanger, SlaPlanner slaPlanner,
-                                PostTriageAssignment postTriageAssignment, UnitOfWorkPort unitOfWork) {
+                                PostTriageAssignment postTriageAssignment, UnitOfWorkPort unitOfWork,
+                                TriageRetryPort retries, ReadAgentSettingsUseCase settings, Clock clock) {
         return new TriageService(tickets, catalog, customerFactors, llm, revisionPolicy, decisionLog, statusChanger,
-                slaPlanner, postTriageAssignment, unitOfWork);
+                slaPlanner, postTriageAssignment, unitOfWork, retries, settings, clock);
     }
 
     @Bean

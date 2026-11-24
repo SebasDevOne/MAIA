@@ -34,6 +34,7 @@ public record AgentProperties(
 
     public record Triage(
             @DefaultValue("5") int recoveryAfterMinutes,
+            @DefaultValue("4") int maxAttempts,
             @Min(5000) @DefaultValue("120000") long recoveryIntervalMs,
             @Min(1) @Max(1000) @DefaultValue("50") int recoveryBatchSize) {
     }
@@ -49,11 +50,20 @@ public record AgentProperties(
             String apiKey,
             @Min(100) @DefaultValue("3000") long connectTimeoutMs,
             @Min(100) @DefaultValue("20000") long readTimeoutMs,
+            @Valid @NotNull @DefaultValue CircuitBreaker circuitBreaker,
             @Valid @NotNull @DefaultValue Stub stub) {
 
         public boolean isRemoteConfigured() {
             return baseUrl != null && !baseUrl.isBlank();
         }
+    }
+
+    /** Circuit breaker del cliente REST: se abre si falla el porcentaje dado de las ultimas llamadas. */
+    public record CircuitBreaker(
+            @Min(1) @Max(100) @DefaultValue("50") int failureRateThreshold,
+            @Min(1) @DefaultValue("10") int slidingWindowSize,
+            @Min(1) @DefaultValue("5") int minimumNumberOfCalls,
+            @Min(1) @DefaultValue("30") int openStateSeconds) {
     }
 
     public record Stub(
@@ -71,6 +81,7 @@ public record AgentProperties(
         defaults.put(AgentSettingKey.ESCALATION_COOLDOWN_MINUTES, String.valueOf(escalation.cooldownMinutes()));
         defaults.put(AgentSettingKey.ESCALATION_SCAN_INTERVAL_MS, String.valueOf(escalation.scanIntervalMs()));
         defaults.put(AgentSettingKey.TRIAGE_RECOVERY_AFTER_MINUTES, String.valueOf(triage.recoveryAfterMinutes()));
+        defaults.put(AgentSettingKey.TRIAGE_MAX_ATTEMPTS, String.valueOf(triage.maxAttempts()));
         return defaults;
     }
 }

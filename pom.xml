@@ -21,6 +21,8 @@
         <java.version>21</java.version>
         <!-- 1.21.4+: compatible con Docker Engine 29 (API minima 1.44) -->
         <testcontainers.version>1.21.4</testcontainers.version>
+        <!-- Circuit breaker del cliente del servicio de IA (Spring Boot no administra esta version) -->
+        <resilience4j.version>2.2.0</resilience4j.version>
     </properties>
 
     <dependencies>
@@ -55,6 +57,11 @@
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
+            <version>${resilience4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>

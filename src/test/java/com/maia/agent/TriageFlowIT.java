@@ -3,6 +3,7 @@ package com.maia.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.maia.agent.application.port.in.ManageAgentSettingsUseCase;
 import com.maia.agent.application.port.in.RecoverPendingTriageUseCase;
 import com.maia.agent.support.AbstractAgentIT;
 import com.maia.shared.event.TicketCreatedEvent;
@@ -19,6 +20,8 @@ class TriageFlowIT extends AbstractAgentIT {
 
     @Autowired
     private RecoverPendingTriageUseCase recovery;
+    @Autowired
+    private ManageAgentSettingsUseCase settings;
 
     private long networkCategory;
     private long premiumRequester;
@@ -88,20 +91,67 @@ class TriageFlowIT extends AbstractAgentIT {
     }
 
     @Test
-    void llmFailureSendsTicketToReviewWithZeroConfidence() {
+    void unavailableLlmKeepsTicketInNewAndRetriesWithBackoffUntilExhausted() {
+        settings.update("TRIAGE_MAX_ATTEMPTS", "2");
         llm.fail("timeout de 20s");
         long ticket = data.newTicket(premiumRequester, "Sin servicio");
 
-        triageThroughEvent(ticket);
+        // 1er intento (evento): sigue en NEW, sin decision, reintento en 5 minutos
+        publishInTransaction(new TicketCreatedEvent(ticket));
+        await().atMost(Duration.ofSeconds(10)).until(() -> retryAttempts(ticket) == 1);
+        assertThat(data.status(ticket)).isEqualTo("NEW");
+        assertThat(triageDecisions(ticket)).isZero();
+        assertThat(nextAttemptAt(ticket)).isEqualTo(clock.instant().plus(Duration.ofMinutes(5)));
 
+        // Antes de la espera la recuperacion no lo toma
+        clock.advance(Duration.ofMinutes(4));
+        assertThat(recovery.recover()).isZero();
+
+        // 2do intento (ultimo): pasa a revision humana con confianza 0
+        clock.advance(Duration.ofMinutes(1));
+        assertThat(recovery.recover()).isEqualTo(1);
+
+        assertThat(retryAttempts(ticket)).isEqualTo(2);
         Map<String, Object> decision = jdbc.queryForMap(
                 "SELECT confidence, review_status, justification FROM agent_decision WHERE ticket_id = ?", ticket);
         assertThat(decision.get("confidence").toString()).isEqualTo("0.000");
         assertThat(decision.get("review_status")).isEqualTo("PENDING");
-        assertThat(decision.get("justification").toString()).contains("timeout de 20s");
+        assertThat(decision.get("justification").toString()).contains("2 intento(s)").contains("timeout de 20s");
         assertThat(data.status(ticket)).isEqualTo("IN_TRIAGE");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_sla WHERE ticket_id = ?", Integer.class, ticket))
-                .isZero();
+        assertThat(llm.calls()).isEqualTo(2);
+    }
+
+    @Test
+    void ticketIsTriagedNormallyWhenTheServiceComesBack() {
+        llm.fail("conexion rechazada");
+        long ticket = data.newTicket(premiumRequester, "Vuelve el servicio");
+        publishInTransaction(new TicketCreatedEvent(ticket));
+        await().atMost(Duration.ofSeconds(10)).until(() -> retryAttempts(ticket) == 1);
+
+        llm.respond(networkCategory, 4, 3, "0.95");
+        clock.advance(Duration.ofMinutes(5));
+        assertThat(recovery.recover()).isEqualTo(1);
+
+        assertThat(data.status(ticket)).isEqualTo("ASSIGNED");
+        assertThat(triageDecisions(ticket)).isEqualTo(1);
+        // La fila de reintentos queda como constancia; el ticket ya no esta en NEW y no se vuelve a tomar
+        assertThat(retryAttempts(ticket)).isEqualTo(1);
+        clock.advance(Duration.ofHours(1));
+        assertThat(recovery.recover()).isZero();
+    }
+
+    @Test
+    void invalidLlmResponseSendsTicketToReviewWithoutRetrying() {
+        llm.failWithInvalidResponse("El servicio de IA respondio 400");
+        long ticket = data.newTicket(premiumRequester, "Respuesta rota");
+
+        triageThroughEvent(ticket);
+
+        assertThat(data.status(ticket)).isEqualTo("IN_TRIAGE");
+        assertThat(jdbc.queryForObject("SELECT justification FROM agent_decision WHERE ticket_id = ?", String.class,
+                ticket)).contains("respuesta invalida").contains("400");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_triage_retry WHERE ticket_id = ?", Integer.class,
+                ticket)).isZero();
     }
 
     @Test
@@ -158,6 +208,21 @@ class TriageFlowIT extends AbstractAgentIT {
         await().atMost(Duration.ofSeconds(10))
                 .until(() -> minutesFromCreation(ticket, "resolution_due_at") == 240);
         assertThat(minutesFromCreation(ticket, "response_due_at")).isEqualTo(15);
+    }
+
+    private int retryAttempts(long ticket) {
+        return jdbc.query("SELECT attempts FROM ticket_triage_retry WHERE ticket_id = ?",
+                rs -> rs.next() ? rs.getInt(1) : 0, ticket);
+    }
+
+    private Instant nextAttemptAt(long ticket) {
+        return jdbc.queryForObject("SELECT next_attempt_at FROM ticket_triage_retry WHERE ticket_id = ?",
+                java.sql.Timestamp.class, ticket).toInstant();
+    }
+
+    private int triageDecisions(long ticket) {
+        return jdbc.queryForObject("SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND type = 'TRIAGE'",
+                Integer.class, ticket);
     }
 
     private void triageThroughEvent(long ticket) {

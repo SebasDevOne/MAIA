@@ -16,8 +16,11 @@ public enum AgentSettingKey {
             true, BigDecimal.ZERO, BigDecimal.valueOf(1_440)),
     ESCALATION_SCAN_INTERVAL_MS("Milisegundos entre barridos de tickets en riesgo (HU-15)",
             true, BigDecimal.valueOf(5_000), BigDecimal.valueOf(86_400_000)),
-    TRIAGE_RECOVERY_AFTER_MINUTES("Minutos en NEW tras los cuales el agente reintenta el triage",
-            true, BigDecimal.ONE, BigDecimal.valueOf(1_440));
+    TRIAGE_RECOVERY_AFTER_MINUTES("Minutos en NEW tras los cuales el agente reintenta el triage; tambien es la "
+            + "espera base entre reintentos cuando el servicio de IA no responde",
+            true, BigDecimal.ONE, BigDecimal.valueOf(1_440)),
+    TRIAGE_MAX_ATTEMPTS("Intentos con el servicio de IA caido antes de pasar el ticket a revision humana",
+            true, BigDecimal.ONE, BigDecimal.TEN);
 
     private final String description;
     private final boolean integer;

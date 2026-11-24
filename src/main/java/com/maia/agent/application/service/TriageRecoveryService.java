@@ -32,8 +32,9 @@ public class TriageRecoveryService implements RecoverPendingTriageUseCase {
 
     @Override
     public int recover() {
-        Instant createdBefore = clock.instant().minus(settings.triageRecoveryAge());
-        List<Long> pending = tickets.findStaleNewTicketIds(createdBefore, batchSize);
+        Instant now = clock.instant();
+        Instant createdBefore = now.minus(settings.triageRecoveryAge());
+        List<Long> pending = tickets.findStaleNewTicketIds(createdBefore, now, batchSize);
         for (Long ticketId : pending) {
             try {
                 triage.triage(ticketId);

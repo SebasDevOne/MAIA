@@ -56,7 +56,7 @@ public abstract class AbstractAgentIT {
     void resetDatabase() {
         // Solo la prueba borra datos; el agente nunca lo hace
         jdbc.execute("""
-                TRUNCATE ticket_status_history, ticket_assignment, agent_decision, ticket_sla, ticket_comment,
+                TRUNCATE ticket_triage_retry, ticket_status_history, ticket_assignment, agent_decision, ticket_sla, ticket_comment,
                          solution_suggestion, notification, ticket, technician_skill, technician, requester,
                          device, solution_article, app_user, customer, category
                 RESTART IDENTITY CASCADE

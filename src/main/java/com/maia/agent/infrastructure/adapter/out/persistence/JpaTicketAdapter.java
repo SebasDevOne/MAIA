@@ -70,8 +70,8 @@ class JpaTicketAdapter implements TicketPort {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Long> findStaleNewTicketIds(Instant createdBefore, int limit) {
-        return repository.findStaleNewTicketIds(statuses.idOf(TicketStatus.NEW), createdBefore, limit);
+    public List<Long> findStaleNewTicketIds(Instant createdBefore, Instant now, int limit) {
+        return repository.findStaleNewTicketIds(statuses.idOf(TicketStatus.NEW), createdBefore, now, limit);
     }
 
     private AgentTicket toDomain(TicketEntity e) {

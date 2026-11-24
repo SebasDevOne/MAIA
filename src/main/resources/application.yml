@@ -51,6 +51,7 @@ maia:
       batch-size: ${MAIA_AGENT_ESCALATION_BATCH_SIZE:100}
     triage:
       recovery-after-minutes: ${MAIA_AGENT_TRIAGE_RECOVERY_AFTER_MINUTES:5}
+      max-attempts: ${MAIA_AGENT_TRIAGE_MAX_ATTEMPTS:4}
       recovery-interval-ms: ${MAIA_AGENT_TRIAGE_RECOVERY_INTERVAL_MS:120000}
       recovery-batch-size: ${MAIA_AGENT_TRIAGE_RECOVERY_BATCH_SIZE:50}
     # --- Fijos (requieren reinicio) ---
@@ -65,6 +66,11 @@ maia:
       api-key: ${MAIA_AGENT_LLM_API_KEY:}
       connect-timeout-ms: ${MAIA_AGENT_LLM_CONNECT_TIMEOUT_MS:3000}
       read-timeout-ms: ${MAIA_AGENT_LLM_READ_TIMEOUT_MS:20000}
+      circuit-breaker:
+        failure-rate-threshold: ${MAIA_AGENT_LLM_CB_FAILURE_RATE:50}
+        sliding-window-size: ${MAIA_AGENT_LLM_CB_WINDOW:10}
+        minimum-number-of-calls: ${MAIA_AGENT_LLM_CB_MIN_CALLS:5}
+        open-state-seconds: ${MAIA_AGENT_LLM_CB_OPEN_SECONDS:30}
       stub:
         category-id: ${MAIA_AGENT_LLM_STUB_CATEGORY_ID:}
         urgency: ${MAIA_AGENT_LLM_STUB_URGENCY:3}

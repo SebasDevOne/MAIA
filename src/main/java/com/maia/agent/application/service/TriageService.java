@@ -1,5 +1,6 @@
 package com.maia.agent.application.service;
 
+import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.in.TriageTicketUseCase;
 import com.maia.agent.application.port.out.ClassificationCatalogPort;
 import com.maia.agent.application.port.out.CustomerFactorPort;
@@ -7,10 +8,12 @@ import com.maia.agent.application.port.out.DecisionLogPort;
 import com.maia.agent.application.port.out.DecisionLogPort.AgentDecisionRecord;
 import com.maia.agent.application.port.out.LlmClientPort;
 import com.maia.agent.application.port.out.LlmClientPort.CategoryOption;
+import com.maia.agent.application.port.out.LlmClientPort.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort.TriageRequest;
 import com.maia.agent.application.port.out.LlmClientPort.TriageResult;
 import com.maia.agent.application.port.out.RevisionPolicyPort;
 import com.maia.agent.application.port.out.TicketPort;
+import com.maia.agent.application.port.out.TriageRetryPort;
 import com.maia.agent.application.port.out.UnitOfWorkPort;
 import com.maia.agent.domain.model.AgentTicket;
 import com.maia.agent.domain.model.Category;
@@ -20,7 +23,10 @@ import com.maia.agent.domain.model.PriorityCalculator;
 import com.maia.agent.domain.model.PriorityRange;
 import com.maia.agent.domain.model.ReviewStatus;
 import com.maia.agent.domain.model.TicketStatus;
+import com.maia.agent.domain.model.TriageRetryPolicy;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +43,10 @@ import org.slf4j.LoggerFactory;
  * </ol>
  * Si la fase 2 falla, nada se confirma: el ticket sigue en NEW (nunca en IN_TRIAGE sin decision) y la
  * recuperacion lo retoma. Cada fila del historial tiene autor: la decision que la causo.
+ * <p>
+ * Si el servicio de IA no responde, el ticket tambien sigue en NEW: se registra el intento y la recuperacion
+ * lo reintenta con espera creciente. Solo al agotar los intentos pasa a revision humana. Una respuesta
+ * invalida, en cambio, va a revision de inmediato, porque reintentar no la arregla.
  */
 public class TriageService implements TriageTicketUseCase {
 
@@ -53,11 +63,15 @@ public class TriageService implements TriageTicketUseCase {
     private final SlaPlanner slaPlanner;
     private final PostTriageAssignment assignment;
     private final UnitOfWorkPort unitOfWork;
+    private final TriageRetryPort retries;
+    private final ReadAgentSettingsUseCase settings;
+    private final Clock clock;
 
     public TriageService(TicketPort tickets, ClassificationCatalogPort catalog, CustomerFactorPort customerFactors,
                          LlmClientPort llm, RevisionPolicyPort revisionPolicy, DecisionLogPort decisionLog,
                          AgentStatusChanger statusChanger, SlaPlanner slaPlanner, PostTriageAssignment assignment,
-                         UnitOfWorkPort unitOfWork) {
+                         UnitOfWorkPort unitOfWork, TriageRetryPort retries, ReadAgentSettingsUseCase settings,
+                         Clock clock) {
         this.tickets = tickets;
         this.catalog = catalog;
         this.customerFactors = customerFactors;
@@ -68,6 +82,9 @@ public class TriageService implements TriageTicketUseCase {
         this.slaPlanner = slaPlanner;
         this.assignment = assignment;
         this.unitOfWork = unitOfWork;
+        this.retries = retries;
+        this.settings = settings;
+        this.clock = clock;
     }
 
     @Override
@@ -93,10 +110,13 @@ public class TriageService implements TriageTicketUseCase {
     private LlmOutcome callLlm(TriageRequest request) {
         try {
             return LlmOutcome.answered(llm.classify(request));
+        } catch (LlmUnavailableException ex) {
+            log.warn("El servicio de IA no respondio para el ticket {}: {}", request.ticketId(), ex.getMessage());
+            return LlmOutcome.unavailable(ex.getMessage());
         } catch (RuntimeException ex) {
-            // Falla o expiracion del LLM = confianza 0: el ticket va a revision humana
-            log.warn("El LLM fallo para el ticket {}: {}", request.ticketId(), ex.getMessage());
-            return LlmOutcome.failed(ex.getMessage());
+            // Respuesta inutilizable = confianza 0: el ticket va a revision humana
+            log.warn("El LLM dio una respuesta invalida para el ticket {}: {}", request.ticketId(), ex.getMessage());
+            return LlmOutcome.invalid(ex.getMessage());
         }
     }
 
@@ -109,8 +129,18 @@ public class TriageService implements TriageTicketUseCase {
         CustomerFactor factor = customerFactors.findForTicket(ticketId);
         List<Category> categories = catalog.findActiveCategories();
 
+        if (outcome.unavailable()) {
+            Optional<String> exhausted = registerUnavailable(ticketId, outcome.failure());
+            if (exhausted.isEmpty()) {
+                return true;   // sigue en NEW: la recuperacion lo reintenta
+            }
+            sendToReviewWithoutClassification(ticket, factor, exhausted.get());
+            tickets.save(ticket);
+            return true;
+        }
+
         Optional<String> problem = outcome.failure() != null
-                ? Optional.of("fallo o expiro la llamada al LLM (" + outcome.failure() + ")")
+                ? Optional.of("el LLM dio una respuesta invalida (" + outcome.failure() + ")")
                 : TriageResultValidator.problemWith(outcome.result(), categories);
 
         if (problem.isPresent()) {
@@ -120,6 +150,23 @@ public class TriageService implements TriageTicketUseCase {
         }
         tickets.save(ticket);
         return true;
+    }
+
+    /** Registra el intento fallido; devuelve el motivo si ya no quedan intentos. */
+    private Optional<String> registerUnavailable(Long ticketId, String error) {
+        Instant now = clock.instant();
+        int attempts = retries.failedAttempts(ticketId) + 1;
+        int maxAttempts = settings.triageMaxAttempts();
+        boolean exhausted = TriageRetryPolicy.isExhausted(attempts, maxAttempts);
+        Instant next = exhausted ? now : TriageRetryPolicy.nextAttemptAt(now, settings.triageRecoveryAge(), attempts);
+        retries.recordFailedAttempt(ticketId, attempts, next, error, now);
+        if (exhausted) {
+            return Optional.of("el servicio de IA no respondio en " + attempts + " intento(s) (ultimo error: "
+                    + error + ")");
+        }
+        log.info("Triage del ticket {} pospuesto: intento {}/{}, siguiente a las {}", ticketId, attempts,
+                maxAttempts, next);
+        return Optional.empty();
     }
 
     private void applyClassification(AgentTicket ticket, CustomerFactor factor, TriageResult result,
@@ -189,14 +236,18 @@ public class TriageService implements TriageTicketUseCase {
                 : result.justification().strip();
     }
 
-    private record LlmOutcome(TriageResult result, String failure) {
+    private record LlmOutcome(TriageResult result, String failure, boolean unavailable) {
 
         static LlmOutcome answered(TriageResult result) {
-            return new LlmOutcome(result, null);
+            return new LlmOutcome(result, null, false);
         }
 
-        static LlmOutcome failed(String reason) {
-            return new LlmOutcome(null, reason == null ? "sin detalle" : reason);
+        static LlmOutcome unavailable(String reason) {
+            return new LlmOutcome(null, reason == null ? "sin detalle" : reason, true);
+        }
+
+        static LlmOutcome invalid(String reason) {
+            return new LlmOutcome(null, reason == null ? "sin detalle" : reason, false);
         }
     }
 }

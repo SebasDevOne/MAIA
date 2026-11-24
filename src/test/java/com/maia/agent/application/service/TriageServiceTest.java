@@ -9,17 +9,20 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.out.ClassificationCatalogPort;
 import com.maia.agent.application.port.out.CustomerFactorPort;
 import com.maia.agent.application.port.out.DecisionLogPort;
 import com.maia.agent.application.port.out.DecisionLogPort.AgentDecisionRecord;
 import com.maia.agent.application.port.out.LlmClientPort;
+import com.maia.agent.application.port.out.LlmClientPort.LlmInvalidResponseException;
 import com.maia.agent.application.port.out.LlmClientPort.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort.TriageResult;
 import com.maia.agent.application.port.out.RevisionPolicyPort;
 import com.maia.agent.application.port.out.StatusHistoryPort;
 import com.maia.agent.application.port.out.StatusTransitionPort;
 import com.maia.agent.application.port.out.TicketPort;
+import com.maia.agent.application.port.out.TriageRetryPort;
 import com.maia.agent.domain.model.AgentTicket;
 import com.maia.agent.domain.model.Category;
 import com.maia.agent.domain.model.CustomerFactor;
@@ -29,8 +32,13 @@ import com.maia.agent.domain.model.ReviewStatus;
 import com.maia.agent.domain.model.TicketStatus;
 import com.maia.agent.support.DirectUnitOfWork;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +48,7 @@ class TriageServiceTest {
 
     private static final long TICKET_ID = 10L;
     private static final Category NETWORK = new Category(7L, "Redes", 2);
+    private static final Instant NOW = Instant.parse("2026-11-22T10:30:00Z");
 
     private final TicketPort tickets = mock(TicketPort.class);
     private final ClassificationCatalogPort catalog = mock(ClassificationCatalogPort.class);
@@ -51,6 +60,8 @@ class TriageServiceTest {
     private final StatusHistoryPort history = mock(StatusHistoryPort.class);
     private final SlaPlanner slaPlanner = mock(SlaPlanner.class);
     private final PostTriageAssignment assignment = mock(PostTriageAssignment.class);
+    private final ReadAgentSettingsUseCase settings = mock(ReadAgentSettingsUseCase.class);
+    private final InMemoryRetries retries = new InMemoryRetries();
 
     private TriageService service;
     private AgentTicket savedTicket;
@@ -58,7 +69,10 @@ class TriageServiceTest {
     @BeforeEach
     void setUp() {
         service = new TriageService(tickets, catalog, customerFactors, llm, revisionPolicy, decisionLog,
-                new AgentStatusChanger(transitions, history), slaPlanner, assignment, new DirectUnitOfWork());
+                new AgentStatusChanger(transitions, history), slaPlanner, assignment, new DirectUnitOfWork(),
+                retries, settings, Clock.fixed(NOW, ZoneOffset.UTC));
+        given(settings.triageMaxAttempts()).willReturn(3);
+        given(settings.triageRecoveryAge()).willReturn(Duration.ofMinutes(5));
         given(tickets.findById(TICKET_ID)).willAnswer(inv -> Optional.of(ticketIn(TicketStatus.NEW)));
         given(catalog.findActiveCategories()).willReturn(List.of(NETWORK, new Category(8L, "Hardware", 1)));
         given(catalog.findPriorityRanges()).willReturn(List.of(
@@ -114,20 +128,52 @@ class TriageServiceTest {
     }
 
     @Test
-    void llmFailureIsTreatedAsZeroConfidenceAndNeverLeavesTicketWithoutDecision() {
+    void unavailableLlmKeepsTicketInNewAndSchedulesRetryWithBackoff() {
         given(llm.classify(any())).willThrow(new LlmUnavailableException("timeout"));
+
+        service.triage(TICKET_ID);
+        assertThat(retries.attempts.get(TICKET_ID)).isEqualTo(1);
+        assertThat(retries.next.get(TICKET_ID)).isEqualTo(NOW.plus(Duration.ofMinutes(5)));
+
+        service.triage(TICKET_ID);
+        assertThat(retries.attempts.get(TICKET_ID)).isEqualTo(2);
+        assertThat(retries.next.get(TICKET_ID)).isEqualTo(NOW.plus(Duration.ofMinutes(10)));
+
+        // Sin decision, sin cambio de estado y sin guardar el ticket: sigue en NEW
+        verifyNoInteractions(decisionLog, history, slaPlanner, assignment);
+        verify(tickets, never()).save(any());
+    }
+
+    @Test
+    void exhaustedRetriesSendTicketToReviewWithZeroConfidence() {
+        given(llm.classify(any())).willThrow(new LlmUnavailableException("timeout"));
+        retries.attempts.put(TICKET_ID, 2);   // el tercero es el ultimo (maximo 3)
 
         service.triage(TICKET_ID);
 
         AgentDecisionRecord decision = capturedDecision();
         assertThat(decision.confidence()).isEqualByComparingTo("0");
         assertThat(decision.reviewStatus()).isEqualTo(ReviewStatus.PENDING);
-        assertThat(decision.justification()).contains("timeout").contains("1.25 (PREMIUM)");
+        assertThat(decision.justification()).contains("3 intento(s)").contains("timeout").contains("1.25 (PREMIUM)");
+        assertThat(retries.attempts.get(TICKET_ID)).isEqualTo(3);
         assertThat(savedTicket.status()).isEqualTo(TicketStatus.IN_TRIAGE);
         assertThat(savedTicket.requiresReview()).isTrue();
         assertThat(savedTicket.categoryId()).isNull();
         verify(history).record(eq(TICKET_ID), eq(TicketStatus.NEW), eq(TicketStatus.IN_TRIAGE), eq(99L), any());
-        verifyNoInteractions(slaPlanner, assignment);
+        verifyNoInteractions(assignment);
+    }
+
+    @Test
+    void invalidResponseGoesToReviewImmediatelyWithoutRetry() {
+        given(llm.classify(any())).willThrow(new LlmInvalidResponseException("El servicio de IA respondio 400"));
+
+        service.triage(TICKET_ID);
+
+        assertThat(capturedDecision().justification()).contains("respuesta invalida").contains("400");
+        assertThat(capturedDecision().confidence()).isEqualByComparingTo("0");
+        assertThat(savedTicket.requiresReview()).isTrue();
+        assertThat(retries.attempts).isEmpty();
+        verifyNoInteractions(assignment);
     }
 
     @Test
@@ -182,5 +228,24 @@ class TriageServiceTest {
     private static AgentTicket ticketIn(TicketStatus status) {
         return new AgentTicket(TICKET_ID, "VPN caida", "No conecta", true, Instant.parse("2026-11-22T10:00:00Z"),
                 status, null, null, null, null, null, 1, 0, false);
+    }
+
+    /** Doble en memoria del puerto de reintentos. */
+    private static final class InMemoryRetries implements TriageRetryPort {
+
+        final Map<Long, Integer> attempts = new HashMap<>();
+        final Map<Long, Instant> next = new HashMap<>();
+
+        @Override
+        public int failedAttempts(Long ticketId) {
+            return attempts.getOrDefault(ticketId, 0);
+        }
+
+        @Override
+        public void recordFailedAttempt(Long ticketId, int failedAttempts, Instant nextAttemptAt, String lastError,
+                                        Instant recordedAt) {
+            attempts.put(ticketId, failedAttempts);
+            next.put(ticketId, nextAttemptAt);
+        }
     }
 }

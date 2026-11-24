@@ -13,6 +13,9 @@ public interface TicketPort {
     /** Persiste los cambios; protegido por ticket.version (bloqueo optimista). */
     void save(AgentTicket ticket);
 
-    /** Tickets activos que siguen en NEW desde antes de la fecha dada (eventos perdidos o fallidos). */
-    List<Long> findStaleNewTicketIds(Instant createdBefore, int limit);
+    /**
+     * Tickets activos en NEW que toca triar de nuevo: los que nunca fallaron y se crearon antes de
+     * {@code createdBefore} (evento perdido), y los que fallaron y ya cumplieron su espera ({@code now}).
+     */
+    List<Long> findStaleNewTicketIds(Instant createdBefore, Instant now, int limit);
 }

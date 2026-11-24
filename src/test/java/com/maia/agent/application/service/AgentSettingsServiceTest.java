@@ -69,7 +69,8 @@ class AgentSettingsServiceTest {
     void listReturnsEveryAgentKeyEvenBeforeInitialization() {
         assertThat(service.list()).extracting(e -> e.key())
                 .containsExactly("CONFIDENCE_THRESHOLD", "ESCALATION_COOLDOWN_MINUTES",
-                        "ESCALATION_SCAN_INTERVAL_MS", "TRIAGE_RECOVERY_AFTER_MINUTES");
+                        "ESCALATION_SCAN_INTERVAL_MS", "TRIAGE_RECOVERY_AFTER_MINUTES",
+                        "TRIAGE_MAX_ATTEMPTS");
     }
 
     private static Map<AgentSettingKey, String> defaults(String threshold) {
@@ -78,6 +79,7 @@ class AgentSettingsServiceTest {
         defaults.put(AgentSettingKey.ESCALATION_COOLDOWN_MINUTES, "10");
         defaults.put(AgentSettingKey.ESCALATION_SCAN_INTERVAL_MS, "60000");
         defaults.put(AgentSettingKey.TRIAGE_RECOVERY_AFTER_MINUTES, "5");
+        defaults.put(AgentSettingKey.TRIAGE_MAX_ATTEMPTS, "4");
         return defaults;
     }
 }

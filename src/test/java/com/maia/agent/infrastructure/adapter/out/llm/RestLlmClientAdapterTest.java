@@ -5,10 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.maia.agent.application.port.out.LlmClientPort.CategoryOption;
+import com.maia.agent.application.port.out.LlmClientPort.LlmInvalidResponseException;
 import com.maia.agent.application.port.out.LlmClientPort.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort.TriageRequest;
 import com.maia.agent.application.port.out.LlmClientPort.TriageResult;
@@ -17,6 +20,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -61,9 +65,32 @@ class RestLlmClientAdapterTest {
     }
 
     @Test
-    void emptyBodyIsReportedAsUnavailable() {
-        server.expect(requestTo("http://ia.local/v1/triage")).andRespond(withSuccess());
+    void tooManyRequestsIsReportedAsUnavailable() {
+        server.expect(requestTo("http://ia.local/v1/triage")).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
         assertThatThrownBy(() -> adapter.classify(request)).isInstanceOf(LlmUnavailableException.class);
+    }
+
+    @Test
+    void badRequestIsReportedAsInvalidResponse() {
+        server.expect(requestTo("http://ia.local/v1/triage")).andRespond(withBadRequest());
+
+        assertThatThrownBy(() -> adapter.classify(request)).isInstanceOf(LlmInvalidResponseException.class)
+                .hasMessageContaining("400");
+    }
+
+    @Test
+    void emptyBodyIsReportedAsInvalidResponse() {
+        server.expect(requestTo("http://ia.local/v1/triage")).andRespond(withSuccess());
+
+        assertThatThrownBy(() -> adapter.classify(request)).isInstanceOf(LlmInvalidResponseException.class);
+    }
+
+    @Test
+    void unreadableBodyIsReportedAsInvalidResponse() {
+        server.expect(requestTo("http://ia.local/v1/triage"))
+                .andRespond(withSuccess("{no es json", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> adapter.classify(request)).isInstanceOf(LlmInvalidResponseException.class);
     }
 }

@@ -86,6 +86,11 @@ public class AgentSettingsService implements ManageAgentSettingsUseCase, ReadAge
         return Duration.ofMinutes(Long.parseLong(current(AgentSettingKey.TRIAGE_RECOVERY_AFTER_MINUTES)));
     }
 
+    @Override
+    public int triageMaxAttempts() {
+        return Integer.parseInt(current(AgentSettingKey.TRIAGE_MAX_ATTEMPTS));
+    }
+
     /** Valor vigente en base; si falta o alguien lo dejo invalido a mano, usa el del .env y avisa. */
     private String current(AgentSettingKey key) {
         try {
