@@ -12,6 +12,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -43,6 +44,8 @@ public abstract class AbstractAgentIT {
     @Autowired
     protected ProgrammableLlmClient llm;
     @Autowired
+    protected MutableClock clock;
+    @Autowired
     private ManageAgentSettingsUseCase settings;
     @Autowired
     private ApplicationEventPublisher publisher;
@@ -62,6 +65,7 @@ public abstract class AbstractAgentIT {
         jdbc.update("DELETE FROM agent_setting WHERE setting_key IN (" + keys + ")");
         settings.initializeDefaults();
         llm.reset();
+        clock.reset();
     }
 
     /** Publica el evento dentro de una transaccion, como lo hara el modulo de tickets (AFTER_COMMIT). */
@@ -75,6 +79,13 @@ public abstract class AbstractAgentIT {
         @Bean
         ProgrammableLlmClient programmableLlmClient() {
             return new ProgrammableLlmClient();
+        }
+
+        /** Reemplaza al reloj del sistema en todo el contexto para poder adelantar el tiempo. */
+        @Bean
+        @Primary
+        MutableClock mutableClock() {
+            return new MutableClock();
         }
     }
 }

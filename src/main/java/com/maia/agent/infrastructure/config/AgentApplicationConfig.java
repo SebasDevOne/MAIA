@@ -4,6 +4,7 @@ import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.in.TriageTicketUseCase;
 import com.maia.agent.application.port.out.AgentSettingsPort;
 import com.maia.agent.application.port.out.AssignmentPort;
+import com.maia.agent.application.port.out.AtRiskTicketPort;
 import com.maia.agent.application.port.out.ClassificationCatalogPort;
 import com.maia.agent.application.port.out.CustomerFactorPort;
 import com.maia.agent.application.port.out.DecisionLogPort;
@@ -19,6 +20,8 @@ import com.maia.agent.application.port.out.UnitOfWorkPort;
 import com.maia.agent.application.service.AgentSettingsService;
 import com.maia.agent.application.service.AgentStatusChanger;
 import com.maia.agent.application.service.AutoAssignmentService;
+import com.maia.agent.application.service.EscalationService;
+import com.maia.agent.application.service.HandoffService;
 import com.maia.agent.application.service.PostTriageAssignment;
 import com.maia.agent.application.service.RecalculateSlaService;
 import com.maia.agent.application.service.SlaPlanner;
@@ -109,6 +112,23 @@ public class AgentApplicationConfig {
     @Bean
     RecalculateSlaService recalculateSlaService(TicketPort tickets, SlaPlanner slaPlanner, UnitOfWorkPort unitOfWork) {
         return new RecalculateSlaService(tickets, slaPlanner, unitOfWork);
+    }
+
+    @Bean
+    HandoffService handoffService(DecisionLogPort decisionLog, TicketSlaPort ticketSla) {
+        return new HandoffService(decisionLog, ticketSla);
+    }
+
+    /** HU-15 + HU-16: barrido de tickets en riesgo. */
+    @Bean
+    EscalationService escalationService(AtRiskTicketPort atRiskTickets, TicketPort tickets, SlaPolicyPort slaPolicies,
+                                        TicketSlaPort ticketSla, AssignmentPort assignments,
+                                        TechnicianAllocator allocator, DecisionLogPort decisionLog,
+                                        AgentStatusChanger statusChanger, HandoffService handoff,
+                                        ReadAgentSettingsUseCase settings, UnitOfWorkPort unitOfWork, Clock clock,
+                                        AgentProperties properties) {
+        return new EscalationService(atRiskTickets, tickets, slaPolicies, ticketSla, assignments, allocator,
+                decisionLog, statusChanger, handoff, settings, unitOfWork, clock, properties.escalation().batchSize());
     }
 
     @Bean
