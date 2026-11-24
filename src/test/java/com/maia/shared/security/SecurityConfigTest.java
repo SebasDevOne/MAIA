@@ -5,6 +5,7 @@ import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -28,8 +29,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = AuthController.class)
-@Import({SecurityConfig.class, JwtTokenService.class, ClockConfig.class})
-@EnableConfigurationProperties(JwtProperties.class)
+@Import({SecurityConfig.class, JwtTokenService.class, ClockConfig.class, LoginThrottle.class})
+@EnableConfigurationProperties({JwtProperties.class, LoginThrottleProperties.class})
 @ActiveProfiles("test")
 class SecurityConfigTest {
 
@@ -48,6 +49,18 @@ class SecurityConfigTest {
         givenUser(1L, "admin@maia.local", "secreta", "ADMIN", true);
         givenUser(2L, "cliente@maia.local", "secreta", "CUSTOMER", true);
         givenUser(3L, "inactivo@maia.local", "secreta", "ADMIN", false);
+        givenUser(4L, "victima@maia.local", "secreta", "CUSTOMER", true);
+    }
+
+    @Test
+    void tooManyFailedLoginsBlockTheAccountEvenWithTheRightPassword() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(login("victima@maia.local", "intento-" + i)).andExpect(status().isUnauthorized());
+        }
+
+        mvc.perform(login("victima@maia.local", "secreta"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "900"));
     }
 
     @Test

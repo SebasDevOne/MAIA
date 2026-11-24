@@ -40,6 +40,11 @@ maia:
       secret: ${MAIA_JWT_SECRET:}
       issuer: maia-backend
       ttl: ${MAIA_JWT_TTL:PT1H}
+    login-throttle:
+      # Intentos fallidos permitidos por ventana: por cuenta (correo + IP) y por IP
+      max-failures-per-account: ${MAIA_LOGIN_MAX_FAILURES_PER_ACCOUNT:5}
+      max-failures-per-ip: ${MAIA_LOGIN_MAX_FAILURES_PER_IP:50}
+      window: ${MAIA_LOGIN_THROTTLE_WINDOW:PT15M}
     bootstrap-admin:
       # Si se definen, crea el primer ADMIN al arrancar (solo si el correo no existe)
       email: ${MAIA_BOOTSTRAP_ADMIN_EMAIL:}
