@@ -76,6 +76,27 @@ public class TestData {
         return ticketId;
     }
 
+    /** Ticket existente en el estado dado (trabajo previo de otros modulos). */
+    public long ticketInStatus(long requesterId, String status) {
+        long ticketId = newTicket(requesterId, "Previo " + status);
+        jdbc.update("UPDATE ticket SET status_id = (SELECT id FROM ticket_status WHERE name = ?) WHERE id = ?",
+                status, ticketId);
+        return ticketId;
+    }
+
+    /** Asignacion manual vigente hecha por un administrador (assigned_by), como en el modulo de tickets. */
+    public long openAssignment(long technicianId, long ticketId) {
+        return openAssignment(technicianId, ticketId, Instant.now());
+    }
+
+    public long openAssignment(long technicianId, long ticketId, Instant assignedAt) {
+        long adminId = user("ADMIN", "admin" + System.nanoTime() + "@maia.local", "x");
+        return jdbc.queryForObject("""
+                INSERT INTO ticket_assignment (ticket_id, technician_id, assigned_by, assigned_at)
+                VALUES (?, ?, ?, ?) RETURNING id
+                """, Long.class, ticketId, technicianId, adminId, Timestamp.from(assignedAt));
+    }
+
     public String status(long ticketId) {
         return jdbc.queryForObject(
                 "SELECT s.name FROM ticket t JOIN ticket_status s ON s.id = t.status_id WHERE t.id = ?",

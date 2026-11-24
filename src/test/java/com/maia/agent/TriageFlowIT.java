@@ -27,6 +27,9 @@ class TriageFlowIT extends AbstractAgentIT {
     void setUpCatalog() {
         networkCategory = data.category("Redes", 2);
         premiumRequester = data.requester(data.customer("ACME", "PREMIUM"));
+        // Un tecnico elegible para que el triage confiable termine asignado (HU-12)
+        long technician = data.technician(2, 10, true);
+        data.skill(technician, networkCategory, 4);
     }
 
     @Test
@@ -47,6 +50,7 @@ class TriageFlowIT extends AbstractAgentIT {
         assertThat(row.get("priority")).isEqualTo("HIGH");
         assertThat(((Number) row.get("required_support_level")).intValue()).isEqualTo(2);
         assertThat(row.get("requires_review")).isEqualTo(false);
+        assertThat(data.status(ticket)).isEqualTo("ASSIGNED");
 
         // SLA de HIGH (60 / 480 minutos) contado desde la creacion
         assertThat(minutesFromCreation(ticket, "response_due_at")).isEqualTo(60);
@@ -109,8 +113,8 @@ class TriageFlowIT extends AbstractAgentIT {
 
         assertThat(jdbc.queryForObject("SELECT priority_score FROM ticket WHERE id = ?", String.class, ticket))
                 .isEqualTo("6.00");
-        assertThat(jdbc.queryForObject("SELECT justification FROM agent_decision WHERE ticket_id = ?", String.class,
-                ticket)).contains("1.00 (cliente sin tipo");
+        assertThat(jdbc.queryForObject("SELECT justification FROM agent_decision WHERE ticket_id = ? AND type = 'TRIAGE'",
+                String.class, ticket)).contains("1.00 (cliente sin tipo");
     }
 
     @Test
@@ -135,7 +139,7 @@ class TriageFlowIT extends AbstractAgentIT {
         int processed = recovery.recover();
 
         assertThat(processed).isEqualTo(1);
-        assertThat(data.status(stale)).isEqualTo("IN_TRIAGE");
+        assertThat(data.status(stale)).isEqualTo("ASSIGNED");
         assertThat(data.status(fresh)).isEqualTo("NEW");
     }
 
