@@ -1,4 +1,4 @@
-# Postgres 16 local para desarrollo: docker compose up -d
+# docker compose up -d
 services:
   postgres:
     image: postgres:16-alpine
@@ -10,5 +10,15 @@ services:
       - "5432:5432"
     volumes:
       - maia-pgdata:/var/lib/postgresql/data
+
+  ia-service:
+    build: ./ia-service
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./ia-service/.env
+    depends_on:
+      - postgres
+
 volumes:
   maia-pgdata:
