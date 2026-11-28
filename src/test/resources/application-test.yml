@@ -2,3 +2,7 @@ maia:
   security:
     jwt:
       secret: test-secret-que-tiene-mas-de-treinta-y-dos-caracteres
+  agent:
+    # Las pruebas nunca llaman al servicio de IA, aunque el .env local tenga su direccion
+    llm:
+      base-url: ""
