@@ -77,8 +77,8 @@ class TicketCreationFlowIT extends AbstractAgentIT {
         assertThat(data.status(ticketId)).isEqualTo("NEW");
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM ticket_status_history h
-                JOIN ticket_status s ON s.id = h.new_status_id
-                WHERE h.ticket_id = ? AND s.name = 'NEW' AND h.changed_by = ?
+                JOIN ticket_status s ON s.ticket_status_id = h.new_status_id
+                WHERE h.ticket_id = ? AND s.ticket_status_name = 'NEW' AND h.changed_by = ?
                 """, Integer.class, ticketId, Long.parseLong(decoded.getSubject()))).isEqualTo(1);
         assertThat(observer.ticketId).isEqualTo(ticketId);
         assertThat(observer.inTransaction).isTrue();

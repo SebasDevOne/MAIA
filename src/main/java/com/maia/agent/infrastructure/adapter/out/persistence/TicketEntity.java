@@ -19,6 +19,7 @@ import org.hibernate.annotations.DynamicUpdate;
 class TicketEntity {
 
     @Id
+    @Column(name = "ticket_id")
     private Long id;
 
     @Column(name = "status_id", nullable = false)
@@ -33,41 +34,41 @@ class TicketEntity {
     @Column(name = "requester_id", insertable = false, updatable = false)
     private Long requesterId;
 
-    @Column(name = "title", insertable = false, updatable = false)
+    @Column(name = "ticket_title", insertable = false, updatable = false)
     private String title;
 
-    @Column(name = "description", insertable = false, updatable = false, columnDefinition = "text")
+    @Column(name = "ticket_description", insertable = false, updatable = false, columnDefinition = "text")
     private String description;
 
-    @Column(name = "urgency")
+    @Column(name = "ticket_urgency")
     private Short urgency;
 
-    @Column(name = "impact")
+    @Column(name = "ticket_impact")
     private Short impact;
 
-    @Column(name = "priority_score", precision = 5, scale = 2)
+    @Column(name = "ticket_priority_score", precision = 5, scale = 2)
     private BigDecimal priorityScore;
 
-    @Column(name = "required_support_level", nullable = false)
+    @Column(name = "ticket_required_support_level", nullable = false)
     private Short requiredSupportLevel;
 
-    @Column(name = "auto_reassignment_count", nullable = false)
+    @Column(name = "ticket_auto_reassignment_count", nullable = false)
     private Short autoReassignmentCount;
 
-    @Column(name = "requires_review", nullable = false)
+    @Column(name = "ticket_requires_review", nullable = false)
     private boolean requiresReview;
 
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Column(name = "ticket_created_at", insertable = false, updatable = false)
     private Instant createdAt;
 
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "ticket_updated_at", nullable = false)
     private Instant updatedAt;
 
-    @Column(name = "active", insertable = false, updatable = false)
+    @Column(name = "ticket_active", insertable = false, updatable = false)
     private boolean active;
 
     @Version
-    @Column(name = "version", nullable = false)
+    @Column(name = "ticket_version", nullable = false)
     private Long version;
 
     protected TicketEntity() {

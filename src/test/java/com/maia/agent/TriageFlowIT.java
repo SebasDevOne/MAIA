@@ -43,35 +43,35 @@ class TriageFlowIT extends AbstractAgentIT {
         triageThroughEvent(ticket);
 
         Map<String, Object> row = jdbc.queryForMap("""
-                SELECT t.category_id, t.urgency, t.impact, t.priority_score, p.name AS priority,
-                       t.required_support_level, t.requires_review
-                FROM ticket t JOIN priority p ON p.id = t.priority_id WHERE t.id = ?""", ticket);
+                SELECT t.category_id, t.ticket_urgency, t.ticket_impact, t.ticket_priority_score, p.priority_name AS priority,
+                       t.ticket_required_support_level, t.ticket_requires_review
+                FROM ticket t JOIN priority p ON p.priority_id = t.priority_id WHERE t.ticket_id = ?""", ticket);
         assertThat(row.get("category_id")).isEqualTo(networkCategory);
-        assertThat(((Number) row.get("urgency")).intValue()).isEqualTo(4);
-        assertThat(((Number) row.get("impact")).intValue()).isEqualTo(3);
-        assertThat(row.get("priority_score").toString()).isEqualTo("15.00");   // 4 x 3 x 1.25
+        assertThat(((Number) row.get("ticket_urgency")).intValue()).isEqualTo(4);
+        assertThat(((Number) row.get("ticket_impact")).intValue()).isEqualTo(3);
+        assertThat(row.get("ticket_priority_score").toString()).isEqualTo("15.00");   // 4 x 3 x 1.25
         assertThat(row.get("priority")).isEqualTo("HIGH");
-        assertThat(((Number) row.get("required_support_level")).intValue()).isEqualTo(2);
-        assertThat(row.get("requires_review")).isEqualTo(false);
+        assertThat(((Number) row.get("ticket_required_support_level")).intValue()).isEqualTo(2);
+        assertThat(row.get("ticket_requires_review")).isEqualTo(false);
         assertThat(data.status(ticket)).isEqualTo("ASSIGNED");
 
         // SLA de HIGH (60 / 480 minutos) contado desde la creacion
-        assertThat(minutesFromCreation(ticket, "response_due_at")).isEqualTo(60);
-        assertThat(minutesFromCreation(ticket, "resolution_due_at")).isEqualTo(480);
+        assertThat(minutesFromCreation(ticket, "ticket_sla_response_due_at")).isEqualTo(60);
+        assertThat(minutesFromCreation(ticket, "ticket_sla_resolution_due_at")).isEqualTo(480);
 
         Map<String, Object> decision = jdbc.queryForMap(
-                "SELECT id, justification, review_status, confidence, payload->>'factor' AS factor "
-                        + "FROM agent_decision WHERE ticket_id = ? AND type = 'TRIAGE'", ticket);
-        assertThat(decision.get("review_status")).isEqualTo("NOT_REQUIRED");
-        assertThat(decision.get("justification").toString()).contains("Factor de tipo de cliente aplicado: 1.25 (PREMIUM)");
+                "SELECT agent_decision_id, agent_decision_justification, agent_decision_review_status, agent_decision_confidence, agent_decision_payload->>'factor' AS factor "
+                        + "FROM agent_decision WHERE ticket_id = ? AND agent_decision_type = 'TRIAGE'", ticket);
+        assertThat(decision.get("agent_decision_review_status")).isEqualTo("NOT_REQUIRED");
+        assertThat(decision.get("agent_decision_justification").toString()).contains("Factor de tipo de cliente aplicado: 1.25 (PREMIUM)");
         assertThat(decision.get("factor")).isEqualTo("1.25");
 
         // El cambio NEW -> IN_TRIAGE tiene autor: la decision TRIAGE
         Map<String, Object> history = jdbc.queryForMap("""
                 SELECT h.decision_id, h.changed_by FROM ticket_status_history h
-                JOIN ticket_status s ON s.id = h.new_status_id
-                WHERE h.ticket_id = ? AND s.name = 'IN_TRIAGE'""", ticket);
-        assertThat(history.get("decision_id")).isEqualTo(decision.get("id"));
+                JOIN ticket_status s ON s.ticket_status_id = h.new_status_id
+                WHERE h.ticket_id = ? AND s.ticket_status_name = 'IN_TRIAGE'""", ticket);
+        assertThat(history.get("decision_id")).isEqualTo(decision.get("agent_decision_id"));
         assertThat(history.get("changed_by")).isNull();
     }
 
@@ -83,8 +83,8 @@ class TriageFlowIT extends AbstractAgentIT {
         triageThroughEvent(ticket);
 
         assertThat(data.status(ticket)).isEqualTo("IN_TRIAGE");
-        assertThat(jdbc.queryForObject("SELECT requires_review FROM ticket WHERE id = ?", Boolean.class, ticket)).isTrue();
-        assertThat(jdbc.queryForObject("SELECT review_status FROM agent_decision WHERE ticket_id = ?", String.class,
+        assertThat(jdbc.queryForObject("SELECT ticket_requires_review FROM ticket WHERE ticket_id = ?", Boolean.class, ticket)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT agent_decision_review_status FROM agent_decision WHERE ticket_id = ?", String.class,
                 ticket)).isEqualTo("PENDING");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_assignment WHERE ticket_id = ?", Integer.class,
                 ticket)).isZero();
@@ -113,10 +113,10 @@ class TriageFlowIT extends AbstractAgentIT {
 
         assertThat(retryAttempts(ticket)).isEqualTo(2);
         Map<String, Object> decision = jdbc.queryForMap(
-                "SELECT confidence, review_status, justification FROM agent_decision WHERE ticket_id = ?", ticket);
-        assertThat(decision.get("confidence").toString()).isEqualTo("0.000");
-        assertThat(decision.get("review_status")).isEqualTo("PENDING");
-        assertThat(decision.get("justification").toString()).contains("2 intento(s)").contains("timeout de 20s");
+                "SELECT agent_decision_confidence, agent_decision_review_status, agent_decision_justification FROM agent_decision WHERE ticket_id = ?", ticket);
+        assertThat(decision.get("agent_decision_confidence").toString()).isEqualTo("0.000");
+        assertThat(decision.get("agent_decision_review_status")).isEqualTo("PENDING");
+        assertThat(decision.get("agent_decision_justification").toString()).contains("2 intento(s)").contains("timeout de 20s");
         assertThat(data.status(ticket)).isEqualTo("IN_TRIAGE");
         assertThat(llm.calls()).isEqualTo(2);
         assertProvisionalMediumSla(ticket);
@@ -149,7 +149,7 @@ class TriageFlowIT extends AbstractAgentIT {
         triageThroughEvent(ticket);
 
         assertThat(data.status(ticket)).isEqualTo("IN_TRIAGE");
-        assertThat(jdbc.queryForObject("SELECT justification FROM agent_decision WHERE ticket_id = ?", String.class,
+        assertThat(jdbc.queryForObject("SELECT agent_decision_justification FROM agent_decision WHERE ticket_id = ?", String.class,
                 ticket)).contains("respuesta invalida").contains("400");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_triage_retry WHERE ticket_id = ?", Integer.class,
                 ticket)).isZero();
@@ -164,20 +164,20 @@ class TriageFlowIT extends AbstractAgentIT {
         assertProvisionalMediumSla(ticket);
 
         // El modulo de revision fija la prioridad y publica el evento
-        jdbc.update("UPDATE ticket SET priority_id = (SELECT id FROM priority WHERE name = 'CRITICAL') WHERE id = ?",
+        jdbc.update("UPDATE ticket SET priority_id = (SELECT priority_id FROM priority WHERE priority_name = 'CRITICAL') WHERE ticket_id = ?",
                 ticket);
         publishInTransaction(new TicketPriorityChangedEvent(ticket));
 
         await().atMost(Duration.ofSeconds(10))
-                .until(() -> minutesFromCreation(ticket, "resolution_due_at") == 240);
-        assertThat(minutesFromCreation(ticket, "response_due_at")).isEqualTo(15);
+                .until(() -> minutesFromCreation(ticket, "ticket_sla_resolution_due_at") == 240);
+        assertThat(minutesFromCreation(ticket, "ticket_sla_response_due_at")).isEqualTo(15);
     }
 
     /** SLA de MEDIUM (240 / 1440 minutos) sin asignarle esa prioridad al ticket. */
     private void assertProvisionalMediumSla(long ticket) {
-        assertThat(minutesFromCreation(ticket, "response_due_at")).isEqualTo(240);
-        assertThat(minutesFromCreation(ticket, "resolution_due_at")).isEqualTo(1440);
-        assertThat(jdbc.queryForObject("SELECT priority_id FROM ticket WHERE id = ?", Long.class, ticket)).isNull();
+        assertThat(minutesFromCreation(ticket, "ticket_sla_response_due_at")).isEqualTo(240);
+        assertThat(minutesFromCreation(ticket, "ticket_sla_resolution_due_at")).isEqualTo(1440);
+        assertThat(jdbc.queryForObject("SELECT priority_id FROM ticket WHERE ticket_id = ?", Long.class, ticket)).isNull();
     }
 
     @Test
@@ -187,9 +187,9 @@ class TriageFlowIT extends AbstractAgentIT {
 
         triageThroughEvent(ticket);
 
-        assertThat(jdbc.queryForObject("SELECT priority_score FROM ticket WHERE id = ?", String.class, ticket))
+        assertThat(jdbc.queryForObject("SELECT ticket_priority_score FROM ticket WHERE ticket_id = ?", String.class, ticket))
                 .isEqualTo("6.00");
-        assertThat(jdbc.queryForObject("SELECT justification FROM agent_decision WHERE ticket_id = ? AND type = 'TRIAGE'",
+        assertThat(jdbc.queryForObject("SELECT agent_decision_justification FROM agent_decision WHERE ticket_id = ? AND agent_decision_type = 'TRIAGE'",
                 String.class, ticket)).contains("1.00 (cliente sin tipo");
     }
 
@@ -202,7 +202,7 @@ class TriageFlowIT extends AbstractAgentIT {
         recovery.recover();
 
         await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(3)).until(() -> true);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND type = 'TRIAGE'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND agent_decision_type = 'TRIAGE'",
                 Integer.class, ticket)).isEqualTo(1);
         assertThat(llm.calls()).isEqualTo(1);
     }
@@ -224,43 +224,43 @@ class TriageFlowIT extends AbstractAgentIT {
         llm.respond(networkCategory, 4, 3, "0.95");
         long ticket = data.newTicket(premiumRequester, "Cambio de prioridad");
         triageThroughEvent(ticket);
-        assertThat(minutesFromCreation(ticket, "resolution_due_at")).isEqualTo(480);
+        assertThat(minutesFromCreation(ticket, "ticket_sla_resolution_due_at")).isEqualTo(480);
 
         // Un supervisor (otro modulo) sube la prioridad a CRITICAL y publica el evento
-        jdbc.update("UPDATE ticket SET priority_id = (SELECT id FROM priority WHERE name = 'CRITICAL') WHERE id = ?",
+        jdbc.update("UPDATE ticket SET priority_id = (SELECT priority_id FROM priority WHERE priority_name = 'CRITICAL') WHERE ticket_id = ?",
                 ticket);
         publishInTransaction(new TicketPriorityChangedEvent(ticket));
 
         await().atMost(Duration.ofSeconds(10))
-                .until(() -> minutesFromCreation(ticket, "resolution_due_at") == 240);
-        assertThat(minutesFromCreation(ticket, "response_due_at")).isEqualTo(15);
+                .until(() -> minutesFromCreation(ticket, "ticket_sla_resolution_due_at") == 240);
+        assertThat(minutesFromCreation(ticket, "ticket_sla_response_due_at")).isEqualTo(15);
     }
 
     private int retryAttempts(long ticket) {
-        return jdbc.query("SELECT attempts FROM ticket_triage_retry WHERE ticket_id = ?",
+        return jdbc.query("SELECT ticket_triage_retry_attempts FROM ticket_triage_retry WHERE ticket_id = ?",
                 rs -> rs.next() ? rs.getInt(1) : 0, ticket);
     }
 
     private Instant nextAttemptAt(long ticket) {
-        return jdbc.queryForObject("SELECT next_attempt_at FROM ticket_triage_retry WHERE ticket_id = ?",
+        return jdbc.queryForObject("SELECT ticket_triage_retry_next_attempt_at FROM ticket_triage_retry WHERE ticket_id = ?",
                 java.sql.Timestamp.class, ticket).toInstant();
     }
 
     private int triageDecisions(long ticket) {
-        return jdbc.queryForObject("SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND type = 'TRIAGE'",
+        return jdbc.queryForObject("SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND agent_decision_type = 'TRIAGE'",
                 Integer.class, ticket);
     }
 
     private void triageThroughEvent(long ticket) {
         publishInTransaction(new TicketCreatedEvent(ticket));
         await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.queryForObject(
-                "SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND type = 'TRIAGE'", Integer.class,
+                "SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND agent_decision_type = 'TRIAGE'", Integer.class,
                 ticket) > 0);
         await().atMost(Duration.ofSeconds(5)).until(() -> !"NEW".equals(data.status(ticket)));
     }
 
     private long minutesFromCreation(long ticket, String column) {
-        return jdbc.queryForObject("SELECT round(extract(epoch FROM (s." + column + " - t.created_at)) / 60) "
-                + "FROM ticket_sla s JOIN ticket t ON t.id = s.ticket_id WHERE t.id = ?", Long.class, ticket);
+        return jdbc.queryForObject("SELECT round(extract(epoch FROM (s." + column + " - t.ticket_created_at)) / 60) "
+                + "FROM ticket_sla s JOIN ticket t ON t.ticket_id = s.ticket_id WHERE t.ticket_id = ?", Long.class, ticket);
     }
 }

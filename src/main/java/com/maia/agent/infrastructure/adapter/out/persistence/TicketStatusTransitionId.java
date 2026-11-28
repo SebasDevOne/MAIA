@@ -9,5 +9,5 @@ import java.io.Serializable;
 record TicketStatusTransitionId(
         @Column(name = "from_status_id") Long fromStatusId,
         @Column(name = "to_status_id") Long toStatusId,
-        @Column(name = "actor") String actor) implements Serializable {
+        @Column(name = "ticket_status_transition_actor") String actor) implements Serializable {
 }

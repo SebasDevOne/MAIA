@@ -14,19 +14,19 @@ import org.hibernate.annotations.Immutable;
 class PriorityEntity {
 
     @Id
-    @Column(name = "id")
+    @Column(name = "priority_id")
     private Long id;
 
-    @Column(name = "name")
+    @Column(name = "priority_name")
     private String name;
 
-    @Column(name = "level")
+    @Column(name = "priority_level")
     private Short level;
 
-    @Column(name = "min_score")
+    @Column(name = "priority_min_score")
     private BigDecimal minScore;
 
-    @Column(name = "max_score")
+    @Column(name = "priority_max_score")
     private BigDecimal maxScore;
 
     protected PriorityEntity() {

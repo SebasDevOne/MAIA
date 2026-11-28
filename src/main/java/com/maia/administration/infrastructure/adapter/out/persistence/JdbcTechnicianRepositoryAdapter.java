@@ -12,22 +12,22 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 class JdbcTechnicianRepositoryAdapter implements TechnicianRepositoryPort {
 
-    // El estado activo vive en app_user (una sola fuente de verdad); technician no tiene "active"
+    // El estado activo vive en user_account (una sola fuente de verdad); technician no tiene "active"
     private static final String SELECT = """
-            SELECT u.id, u.full_name, u.email, u.phone, t.support_level, t.max_capacity, t.available, u.active
+            SELECT u.user_id, u.user_full_name, u.user_email, u.user_phone, t.technician_support_level, t.technician_max_capacity, t.technician_available, u.user_active
             FROM technician t
-            JOIN app_user u ON u.id = t.user_id
+            JOIN user_account u ON u.user_id = t.user_id
             """;
 
     private static final RowMapper<Technician> MAPPER = (rs, rowNum) -> new Technician(
-            rs.getLong("id"),
-            rs.getString("full_name"),
-            rs.getString("email"),
-            rs.getString("phone"),
-            rs.getInt("support_level"),
-            rs.getInt("max_capacity"),
-            rs.getBoolean("available"),
-            rs.getBoolean("active"));
+            rs.getLong("user_id"),
+            rs.getString("user_full_name"),
+            rs.getString("user_email"),
+            rs.getString("user_phone"),
+            rs.getInt("technician_support_level"),
+            rs.getInt("technician_max_capacity"),
+            rs.getBoolean("technician_available"),
+            rs.getBoolean("user_active"));
 
     private final JdbcTemplate jdbc;
 
@@ -37,24 +37,24 @@ class JdbcTechnicianRepositoryAdapter implements TechnicianRepositoryPort {
 
     @Override
     public List<Technician> findAllActive() {
-        return jdbc.query(SELECT + " WHERE u.active ORDER BY u.id", MAPPER);
+        return jdbc.query(SELECT + " WHERE u.user_active ORDER BY u.user_id", MAPPER);
     }
 
     @Override
     public Optional<Technician> findActiveById(Long userId) {
-        return jdbc.query(SELECT + " WHERE u.id = ? AND u.active", MAPPER, userId).stream().findFirst();
+        return jdbc.query(SELECT + " WHERE u.user_id = ? AND u.user_active", MAPPER, userId).stream().findFirst();
     }
 
     @Override
     public boolean emailExists(String email) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM app_user WHERE lower(email) = lower(?))", Boolean.class, email));
+                "SELECT EXISTS(SELECT 1 FROM user_account WHERE lower(user_email) = lower(?))", Boolean.class, email));
     }
 
     @Override
     public boolean emailExistsExceptUser(String email, Long userId) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM app_user WHERE lower(email) = lower(?) AND id <> ?)",
+                "SELECT EXISTS(SELECT 1 FROM user_account WHERE lower(user_email) = lower(?) AND user_id <> ?)",
                 Boolean.class, email, userId));
     }
 
@@ -62,11 +62,11 @@ class JdbcTechnicianRepositoryAdapter implements TechnicianRepositoryPort {
     @Transactional
     public Technician insert(Technician technician, String passwordHash) {
         Long userId = jdbc.queryForObject("""
-                INSERT INTO app_user (role_id, full_name, email, phone, password_hash)
-                SELECT r.id, ?, ?, ?, ? FROM role r WHERE r.name = 'TECHNICIAN'
-                RETURNING id
+                INSERT INTO user_account (role_id, user_full_name, user_email, user_phone, user_password_hash)
+                SELECT r.role_id, ?, ?, ?, ? FROM role r WHERE r.role_name = 'TECHNICIAN'
+                RETURNING user_id
                 """, Long.class, technician.fullName(), technician.email(), technician.phone(), passwordHash);
-        jdbc.update("INSERT INTO technician (user_id, support_level, max_capacity, available) VALUES (?, ?, ?, ?)",
+        jdbc.update("INSERT INTO technician (user_id, technician_support_level, technician_max_capacity, technician_available) VALUES (?, ?, ?, ?)",
                 userId, technician.supportLevel(), technician.maxCapacity(), technician.available());
         return new Technician(userId, technician.fullName(), technician.email(), technician.phone(),
                 technician.supportLevel(), technician.maxCapacity(), technician.available(), true);
@@ -75,12 +75,12 @@ class JdbcTechnicianRepositoryAdapter implements TechnicianRepositoryPort {
     @Override
     @Transactional
     public boolean update(Technician technician) {
-        int user = jdbc.update("UPDATE app_user SET full_name = ?, email = ?, phone = ? WHERE id = ? AND active",
+        int user = jdbc.update("UPDATE user_account SET user_full_name = ?, user_email = ?, user_phone = ? WHERE user_id = ? AND user_active",
                 technician.fullName(), technician.email(), technician.phone(), technician.userId());
         if (user == 0) {
             return false;
         }
-        return jdbc.update("UPDATE technician SET support_level = ?, max_capacity = ?, available = ? WHERE user_id = ?",
+        return jdbc.update("UPDATE technician SET technician_support_level = ?, technician_max_capacity = ?, technician_available = ? WHERE user_id = ?",
                 technician.supportLevel(), technician.maxCapacity(), technician.available(),
                 technician.userId()) > 0;
     }
@@ -88,12 +88,12 @@ class JdbcTechnicianRepositoryAdapter implements TechnicianRepositoryPort {
     @Override
     public boolean hasCurrentAssignments(Long userId) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM ticket_assignment WHERE technician_id = ? AND ended_at IS NULL)",
+                "SELECT EXISTS(SELECT 1 FROM ticket_assignment WHERE technician_id = ? AND ticket_assignment_ended_at IS NULL)",
                 Boolean.class, userId));
     }
 
     @Override
     public boolean deactivate(Long userId) {
-        return jdbc.update("UPDATE app_user SET active = FALSE WHERE id = ? AND active", userId) > 0;
+        return jdbc.update("UPDATE user_account SET user_active = FALSE WHERE user_id = ? AND user_active", userId) > 0;
     }
 }

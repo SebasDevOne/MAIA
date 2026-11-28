@@ -13,7 +13,7 @@ import org.hibernate.annotations.Immutable;
 class CustomerEntity {
 
     @Id
-    @Column(name = "id")
+    @Column(name = "customer_id")
     private Long id;
 
     @Column(name = "customer_type_id")

@@ -70,8 +70,8 @@ class PersistenceQueriesIT extends AbstractAgentIT {
     private long article(long categoryId, String title, String content, boolean active) {
         long author = data.user("ADMIN", "autor" + System.nanoTime() + "@maia.local", "x");
         return jdbc.queryForObject("""
-                INSERT INTO solution_article (category_id, created_by, title, content, active)
-                VALUES (?, ?, ?, ?, ?) RETURNING id
+                INSERT INTO solution_article (category_id, created_by, solution_article_title, solution_article_content, solution_article_active)
+                VALUES (?, ?, ?, ?, ?) RETURNING solution_article_id
                 """, Long.class, categoryId, author, title, content, active);
     }
 
@@ -83,7 +83,7 @@ class PersistenceQueriesIT extends AbstractAgentIT {
     void readsCatalogs() {
         long networks = data.category("Redes", 2);
         data.category("Aplicaciones", 1);
-        jdbc.update("INSERT INTO category (name, active) VALUES ('Vieja', false)");
+        jdbc.update("INSERT INTO category (category_name, category_active) VALUES ('Vieja', false)");
 
         assertThat(catalog.findActiveCategories()).extracting("name").containsExactly("Aplicaciones", "Redes");
         assertThat(catalog.findCategory(networks)).get().extracting("minSupportLevel").isEqualTo(2);
@@ -161,9 +161,9 @@ class PersistenceQueriesIT extends AbstractAgentIT {
         long sooner = data.ticketInStatus(requester, "IN_PROGRESS");
         long resolved = data.ticketInStatus(requester, "RESOLVED");
         long inReview = data.ticketInStatus(requester, "ASSIGNED");
-        jdbc.update("UPDATE ticket SET requires_review = true WHERE id = ?", inReview);
+        jdbc.update("UPDATE ticket SET ticket_requires_review = true WHERE ticket_id = ?", inReview);
         String sql = """
-                INSERT INTO ticket_sla (ticket_id, response_due_at, resolution_due_at, at_risk)
+                INSERT INTO ticket_sla (ticket_id, ticket_sla_response_due_at, ticket_sla_resolution_due_at, ticket_sla_at_risk)
                 VALUES (?, now(), now() + make_interval(hours => ?), true)
                 """;
         jdbc.update(sql, later, 5);
@@ -233,10 +233,10 @@ class PersistenceQueriesIT extends AbstractAgentIT {
         assertThat(decisionQuery.findById(confirmed)).get().extracting("reviewStatus")
                 .isEqualTo(ReviewStatus.CONFIRMED);
         assertThat(decisionQuery.findByTicketOrderByCreatedAt(ticketId)).hasSize(2);
-        assertThat(jdbc.queryForObject("SELECT review_correction ->> 'categoryId' FROM agent_decision WHERE id = ?",
+        assertThat(jdbc.queryForObject("SELECT agent_decision_review_correction ->> 'categoryId' FROM agent_decision WHERE agent_decision_id = ?",
                 String.class, corrected)).isEqualTo("7");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent_decision WHERE id = ? "
-                + "AND review_correction IS NULL AND reviewed_by = ?", Long.class, confirmed, reviewer)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent_decision WHERE agent_decision_id = ? "
+                + "AND agent_decision_review_correction IS NULL AND reviewed_by = ?", Long.class, confirmed, reviewer)).isEqualTo(1);
     }
 
     @Test
@@ -245,6 +245,6 @@ class PersistenceQueriesIT extends AbstractAgentIT {
         assertThat(agentSettings.insertIfAbsent("PRUEBA", "2", "d")).isFalse();
         assertThat(agentSettings.save("PRUEBA", "3", "d").value()).isEqualTo("3");
         assertThat(agentSettings.find("PRUEBA")).get().extracting("value").isEqualTo("3");
-        jdbc.update("DELETE FROM agent_setting WHERE setting_key = 'PRUEBA'");
+        jdbc.update("DELETE FROM agent_setting WHERE agent_setting_key = 'PRUEBA'");
     }
 }

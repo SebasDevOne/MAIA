@@ -13,22 +13,22 @@ import org.hibernate.annotations.Immutable;
 class SlaPolicyEntity {
 
     @Id
-    @Column(name = "id")
+    @Column(name = "sla_policy_id")
     private Long id;
 
     @Column(name = "priority_id")
     private Long priorityId;
 
-    @Column(name = "response_minutes")
+    @Column(name = "sla_policy_response_minutes")
     private Integer responseMinutes;
 
-    @Column(name = "resolution_minutes")
+    @Column(name = "sla_policy_resolution_minutes")
     private Integer resolutionMinutes;
 
-    @Column(name = "escalation_threshold_pct")
+    @Column(name = "sla_policy_escalation_threshold_pct")
     private Short escalationThresholdPct;
 
-    @Column(name = "max_auto_reassignments")
+    @Column(name = "sla_policy_max_auto_reassignments")
     private Short maxAutoReassignments;
 
     protected SlaPolicyEntity() {

@@ -18,31 +18,31 @@ class JdbcTechnicianSkillRepositoryAdapter implements TechnicianSkillRepositoryP
     @Override
     public List<TechnicianSkill> findActiveByTechnician(Long technicianId) {
         return jdbc.query("""
-                SELECT ts.technician_id, ts.category_id, c.name AS category_name, ts.skill_level
+                SELECT ts.technician_id, ts.category_id, c.category_name AS category_name, ts.technician_skill_level
                 FROM technician_skill ts
-                JOIN category c ON c.id = ts.category_id
-                WHERE ts.technician_id = ? AND ts.active AND c.active
-                ORDER BY c.name
+                JOIN category c ON c.category_id = ts.category_id
+                WHERE ts.technician_id = ? AND ts.technician_skill_active AND c.category_active
+                ORDER BY c.category_name
                 """, (rs, rowNum) -> new TechnicianSkill(rs.getLong("technician_id"), rs.getLong("category_id"),
-                rs.getString("category_name"), rs.getInt("skill_level")), technicianId);
+                rs.getString("category_name"), rs.getInt("technician_skill_level")), technicianId);
     }
 
     @Override
     public void upsert(Long technicianId, Long categoryId, int skillLevel) {
         // Una sola sentencia: crea la especialidad o reactiva la que estaba dada de baja
         jdbc.update("""
-                INSERT INTO technician_skill (technician_id, category_id, skill_level, active)
+                INSERT INTO technician_skill (technician_id, category_id, technician_skill_level, technician_skill_active)
                 VALUES (?, ?, ?, TRUE)
                 ON CONFLICT (technician_id, category_id)
-                DO UPDATE SET skill_level = EXCLUDED.skill_level, active = TRUE
+                DO UPDATE SET technician_skill_level = EXCLUDED.technician_skill_level, technician_skill_active = TRUE
                 """, technicianId, categoryId, skillLevel);
     }
 
     @Override
     public boolean deactivate(Long technicianId, Long categoryId) {
         return jdbc.update("""
-                UPDATE technician_skill SET active = FALSE
-                WHERE technician_id = ? AND category_id = ? AND active
+                UPDATE technician_skill SET technician_skill_active = FALSE
+                WHERE technician_id = ? AND category_id = ? AND technician_skill_active
                 """, technicianId, categoryId) > 0;
     }
 }

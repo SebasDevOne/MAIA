@@ -20,20 +20,20 @@ public class JdbcCategoryRepositoryAdapter implements CategoryRepositoryPort {
 
     private final RowMapper<Category> categoryRowMapper = (rs, rowNum) ->
             new Category(
-                    rs.getLong("id"),
-                    rs.getString("name"),
-                    rs.getString("description"),
-                    rs.getInt("min_support_level"),
-                    rs.getBoolean("active")
+                    rs.getLong("category_id"),
+                    rs.getString("category_name"),
+                    rs.getString("category_description"),
+                    rs.getInt("category_min_support_level"),
+                    rs.getBoolean("category_active")
             );
 
     @Override
     public List<Category> findAllActive() {
         String sql = """
-                SELECT id, name, description, min_support_level, active
+                SELECT category_id, category_name, category_description, category_min_support_level, category_active
                 FROM category
-                WHERE active = TRUE
-                ORDER BY id
+                WHERE category_active = TRUE
+                ORDER BY category_id
                 """;
 
         return jdbcTemplate.query(sql, categoryRowMapper);
@@ -42,9 +42,9 @@ public class JdbcCategoryRepositoryAdapter implements CategoryRepositoryPort {
     @Override
     public Optional<Category> findActiveById(Long id) {
         String sql = """
-                SELECT id, name, description, min_support_level, active
+                SELECT category_id, category_name, category_description, category_min_support_level, category_active
                 FROM category
-                WHERE id = ? AND active = TRUE
+                WHERE category_id = ? AND category_active = TRUE
                 """;
 
         return jdbcTemplate.query(sql, categoryRowMapper, id)
@@ -57,7 +57,7 @@ public class JdbcCategoryRepositoryAdapter implements CategoryRepositoryPort {
         String sql = """
                 SELECT EXISTS(
                     SELECT 1 FROM category
-                    WHERE LOWER(name) = LOWER(?)
+                    WHERE LOWER(category_name) = LOWER(?)
                 )
                 """;
 
@@ -73,8 +73,8 @@ public class JdbcCategoryRepositoryAdapter implements CategoryRepositoryPort {
         String sql = """
                 SELECT EXISTS(
                     SELECT 1 FROM category
-                    WHERE LOWER(name) = LOWER(?)
-                    AND id <> ?
+                    WHERE LOWER(category_name) = LOWER(?)
+                    AND category_id <> ?
                 )
                 """;
 
@@ -89,10 +89,10 @@ public class JdbcCategoryRepositoryAdapter implements CategoryRepositoryPort {
     public Category insert(Category category) {
         String sql = """
                 INSERT INTO category (
-                    name, description, min_support_level, active
+                    category_name, category_description, category_min_support_level, category_active
                 )
                 VALUES (?, ?, ?, TRUE)
-                RETURNING id
+                RETURNING category_id
                 """;
 
         Long id = jdbcTemplate.queryForObject(
@@ -116,10 +116,10 @@ public class JdbcCategoryRepositoryAdapter implements CategoryRepositoryPort {
     public boolean update(Category category) {
         String sql = """
                 UPDATE category
-                SET name = ?,
-                    description = ?,
-                    min_support_level = ?
-                WHERE id = ? AND active = TRUE
+                SET category_name = ?,
+                    category_description = ?,
+                    category_min_support_level = ?
+                WHERE category_id = ? AND category_active = TRUE
                 """;
 
         return jdbcTemplate.update(
@@ -137,9 +137,9 @@ public class JdbcCategoryRepositoryAdapter implements CategoryRepositoryPort {
                 SELECT EXISTS(
                     SELECT 1
                     FROM ticket t
-                    JOIN ticket_status s ON s.id = t.status_id
-                    WHERE t.active
-                      AND NOT s.is_final
+                    JOIN ticket_status s ON s.ticket_status_id = t.status_id
+                    WHERE t.ticket_active
+                      AND NOT s.ticket_status_is_final
                       AND (t.category_id = ? OR t.tentative_category_id = ?)
                 )
                 """;
@@ -151,8 +151,8 @@ public class JdbcCategoryRepositoryAdapter implements CategoryRepositoryPort {
     public boolean deactivate(Long id) {
         String sql = """
                 UPDATE category
-                SET active = FALSE
-                WHERE id = ? AND active = TRUE
+                SET category_active = FALSE
+                WHERE category_id = ? AND category_active = TRUE
                 """;
 
         return jdbcTemplate.update(sql, id) > 0;

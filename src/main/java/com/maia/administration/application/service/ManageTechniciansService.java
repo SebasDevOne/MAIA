@@ -10,8 +10,8 @@ import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 /**
- * HU-06: tecnicos. Un tecnico es un app_user con rol TECHNICIAN; el borrado logico (HU-07) lo marca inactivo en
- * app_user, asi que ya no puede iniciar sesion ni aparece en las listas, pero sus asignaciones pasadas se conservan.
+ * HU-06: tecnicos. Un tecnico es una user_account con rol TECHNICIAN; el borrado logico (HU-07) lo marca inactivo en
+ * user_account, asi que ya no puede iniciar sesion ni aparece en las listas, pero sus asignaciones pasadas se conservan.
  */
 public class ManageTechniciansService implements ManageTechniciansUseCase {
 

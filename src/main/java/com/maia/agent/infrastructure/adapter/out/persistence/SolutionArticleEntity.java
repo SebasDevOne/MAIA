@@ -13,19 +13,19 @@ import org.hibernate.annotations.Immutable;
 class SolutionArticleEntity {
 
     @Id
-    @Column(name = "id")
+    @Column(name = "solution_article_id")
     private Long id;
 
     @Column(name = "category_id")
     private Long categoryId;
 
-    @Column(name = "title")
+    @Column(name = "solution_article_title")
     private String title;
 
-    @Column(name = "content", columnDefinition = "text")
+    @Column(name = "solution_article_content", columnDefinition = "text")
     private String content;
 
-    @Column(name = "active")
+    @Column(name = "solution_article_active")
     private boolean active;
 
     protected SolutionArticleEntity() {

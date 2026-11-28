@@ -31,11 +31,11 @@ public class AdminBootstrap implements ApplicationRunner {
         }
         // Una sola sentencia: idempotente y segura si arrancan varias instancias a la vez
         int inserted = jdbcClient.sql("""
-                        INSERT INTO app_user (role_id, full_name, email, password_hash)
-                        SELECT r.id, :fullName, :email, :passwordHash
+                        INSERT INTO user_account (role_id, user_full_name, user_email, user_password_hash)
+                        SELECT r.role_id, :fullName, :email, :passwordHash
                         FROM role r
-                        WHERE r.name = 'ADMIN'
-                          AND NOT EXISTS (SELECT 1 FROM app_user u WHERE lower(u.email) = lower(:email))
+                        WHERE r.role_name = 'ADMIN'
+                          AND NOT EXISTS (SELECT 1 FROM user_account u WHERE lower(u.user_email) = lower(:email))
                         ON CONFLICT DO NOTHING
                         """)
                 .param("fullName", properties.fullName())

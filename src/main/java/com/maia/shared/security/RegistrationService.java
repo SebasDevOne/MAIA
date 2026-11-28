@@ -19,15 +19,15 @@ public class RegistrationService {
 
     @Transactional
     public long register(String fullName, String email, String password) {
-        Long roleId = jdbc.sql("SELECT id FROM role WHERE name = 'CUSTOMER' AND active")
+        Long roleId = jdbc.sql("SELECT role_id FROM role WHERE role_name = 'CUSTOMER' AND role_active")
                 .query(Long.class).single();
-        Long customerTypeId = jdbc.sql("SELECT id FROM customer_type WHERE name = 'STANDARD' AND active")
+        Long customerTypeId = jdbc.sql("SELECT customer_type_id FROM customer_type WHERE customer_type_name = 'STANDARD' AND customer_type_active")
                 .query(Long.class).single();
         Long userId = jdbc.sql("""
-                        INSERT INTO app_user (role_id, full_name, email, password_hash)
+                        INSERT INTO user_account (role_id, user_full_name, user_email, user_password_hash)
                         VALUES (:roleId, :fullName, :email, :passwordHash)
-                        ON CONFLICT (lower(email)) DO NOTHING
-                        RETURNING id
+                        ON CONFLICT (lower(user_email)) DO NOTHING
+                        RETURNING user_id
                         """)
                 .param("roleId", roleId)
                 .param("fullName", fullName)
@@ -36,8 +36,8 @@ public class RegistrationService {
                 .query(Long.class).optional()
                 .orElseThrow(DuplicateEmailException::new);
         Long customerId = jdbc.sql("""
-                        INSERT INTO customer (customer_type_id, name)
-                        VALUES (:typeId, :name) RETURNING id
+                        INSERT INTO customer (customer_type_id, customer_name)
+                        VALUES (:typeId, :name) RETURNING customer_id
                         """)
                 .param("typeId", customerTypeId)
                 .param("name", fullName)

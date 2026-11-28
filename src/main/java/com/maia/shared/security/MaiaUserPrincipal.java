@@ -4,7 +4,7 @@ import java.util.Collection;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 
-/** Usuario autenticado de MAIA: agrega el id de app_user y su rol al usuario estandar de Spring. */
+/** Usuario autenticado de MAIA: agrega el id de user_account y su rol al usuario estandar de Spring. */
 public class MaiaUserPrincipal extends User {
 
     private final Long userId;

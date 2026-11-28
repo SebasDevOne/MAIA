@@ -10,12 +10,12 @@ public interface TechnicianRepositoryPort {
 
     Optional<Technician> findActiveById(Long userId);
 
-    /** Incluye usuarios inactivos: el correo es unico en toda la tabla app_user. */
+    /** Incluye usuarios inactivos: el correo es unico en toda la tabla user_account. */
     boolean emailExists(String email);
 
     boolean emailExistsExceptUser(String email, Long userId);
 
-    /** Crea el app_user (rol TECHNICIAN) y su fila en technician en una sola transaccion. */
+    /** Crea la user_account (rol TECHNICIAN) y su fila en technician en una sola transaccion. */
     Technician insert(Technician technician, String passwordHash);
 
     boolean update(Technician technician);
@@ -23,6 +23,6 @@ public interface TechnicianRepositoryPort {
     /** Asignaciones vigentes (sin cerrar) del tecnico. */
     boolean hasCurrentAssignments(Long userId);
 
-    /** Borrado logico: el estado activo vive en app_user. */
+    /** Borrado logico: el estado activo vive en user_account. */
     boolean deactivate(Long userId);
 }

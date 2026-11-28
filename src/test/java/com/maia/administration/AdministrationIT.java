@@ -73,7 +73,7 @@ class AdministrationIT extends AbstractAgentIT {
         mvc.perform(delete("/api/administration/categories/" + id).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
         // HU-07: queda en la base como inactiva y ya no aparece en las listas
-        assertThat(jdbc.queryForObject("SELECT active FROM category WHERE id = ?", Boolean.class, id)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT category_active FROM category WHERE category_id = ?", Boolean.class, id)).isFalse();
         mvc.perform(get("/api/administration/categories").header("Authorization", "Bearer " + adminToken))
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -83,12 +83,12 @@ class AdministrationIT extends AbstractAgentIT {
         long category = data.category("Software", 1);
         long requester = data.requester(data.customer("ACME", "STANDARD"));
         long ticket = data.newTicket(requester, "No abre");
-        jdbc.update("UPDATE ticket SET category_id = ? WHERE id = ?", category, ticket);
+        jdbc.update("UPDATE ticket SET category_id = ? WHERE ticket_id = ?", category, ticket);
 
         mvc.perform(delete("/api/administration/categories/" + category).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isConflict());
 
-        jdbc.update("UPDATE ticket SET status_id = (SELECT id FROM ticket_status WHERE name = 'CLOSED') WHERE id = ?", ticket);
+        jdbc.update("UPDATE ticket SET status_id = (SELECT ticket_status_id FROM ticket_status WHERE ticket_status_name = 'CLOSED') WHERE ticket_id = ?", ticket);
         mvc.perform(delete("/api/administration/categories/" + category).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
     }
@@ -100,12 +100,12 @@ class AdministrationIT extends AbstractAgentIT {
         mvc.perform(get("/api/administration/sla-rules").header("Authorization", "Bearer " + adminToken))
                 .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$[0].priorityName").value("LOW"));
-        long high = jdbc.queryForObject("SELECT sp.id FROM sla_policy sp JOIN priority p ON p.id = sp.priority_id WHERE p.name = 'HIGH'", Long.class);
+        long high = jdbc.queryForObject("SELECT sp.sla_policy_id FROM sla_policy sp JOIN priority p ON p.priority_id = sp.priority_id WHERE p.priority_name = 'HIGH'", Long.class);
 
         admin(put("/api/administration/sla-rules/" + high),
                 "{\"responseMinutes\":30,\"resolutionMinutes\":300,\"alertThresholdPct\":60,\"escalationThresholdPct\":85,\"maxAutoReassignments\":3}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.resolutionMinutes").value(300));
-        assertThat(jdbc.queryForObject("SELECT alert_threshold_pct FROM sla_policy WHERE id = ?", Integer.class, high)).isEqualTo(60);
+        assertThat(jdbc.queryForObject("SELECT sla_policy_alert_threshold_pct FROM sla_policy WHERE sla_policy_id = ?", Integer.class, high)).isEqualTo(60);
 
         // El alerta debe ser menor al escalamiento; la resolucion no puede ser menor a la respuesta
         admin(put("/api/administration/sla-rules/" + high),
@@ -118,7 +118,7 @@ class AdministrationIT extends AbstractAgentIT {
         mvc.perform(delete("/api/administration/sla-rules/" + high).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isConflict());
         // Ya existe una regla por prioridad
-        long highPriority = jdbc.queryForObject("SELECT id FROM priority WHERE name = 'HIGH'", Long.class);
+        long highPriority = jdbc.queryForObject("SELECT priority_id FROM priority WHERE priority_name = 'HIGH'", Long.class);
         admin(post("/api/administration/sla-rules"),
                 "{\"priorityId\":" + highPriority + ",\"responseMinutes\":30,\"resolutionMinutes\":300,\"alertThresholdPct\":60,\"escalationThresholdPct\":85,\"maxAutoReassignments\":3}")
                 .andExpect(status().isConflict());
@@ -139,7 +139,7 @@ class AdministrationIT extends AbstractAgentIT {
                 .andExpect(jsonPath("$.customerTypeName").value("GOLD"))
                 .andExpect(jsonPath("$.priorityFactor").value(1.4)));
         // El factor queda disponible para el calculo del agente (misma consulta que usa el agente)
-        assertThat(data.decimal("SELECT ct.priority_factor FROM customer c JOIN customer_type ct ON ct.id = c.customer_type_id WHERE c.id = ?", customer))
+        assertThat(data.decimal("SELECT ct.customer_type_priority_factor FROM customer c JOIN customer_type ct ON ct.customer_type_id = c.customer_type_id WHERE c.customer_id = ?", customer))
                 .isEqualByComparingTo("1.40");
 
         admin(post("/api/administration/customers"), "{\"name\":\"Otro\",\"taxId\":\"900123456-7\"}").andExpect(status().isConflict());
@@ -151,7 +151,7 @@ class AdministrationIT extends AbstractAgentIT {
                 .andExpect(status().isConflict());
         mvc.perform(delete("/api/administration/customers/" + customer).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
-        assertThat(jdbc.queryForObject("SELECT active FROM customer WHERE id = ?", Boolean.class, customer)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT customer_active FROM customer WHERE customer_id = ?", Boolean.class, customer)).isFalse();
         mvc.perform(get("/api/administration/customers/" + customer).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNotFound());
         mvc.perform(delete("/api/administration/customer-types/" + type).header("Authorization", "Bearer " + adminToken))
@@ -168,9 +168,9 @@ class AdministrationIT extends AbstractAgentIT {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.email").value("ana@maia.local"))
                 .andExpect(jsonPath("$.password").doesNotExist()));
         // Puede iniciar sesion y su rol es TECHNICIAN; la contrasena quedo cifrada
-        assertThat(jdbc.queryForObject("SELECT r.name FROM app_user u JOIN role r ON r.id = u.role_id WHERE u.id = ?", String.class, tech))
+        assertThat(jdbc.queryForObject("SELECT r.role_name FROM user_account u JOIN role r ON r.role_id = u.role_id WHERE u.user_id = ?", String.class, tech))
                 .isEqualTo("TECHNICIAN");
-        assertThat(jdbc.queryForObject("SELECT password_hash FROM app_user WHERE id = ?", String.class, tech)).isNotEqualTo("Segura123");
+        assertThat(jdbc.queryForObject("SELECT user_password_hash FROM user_account WHERE user_id = ?", String.class, tech)).isNotEqualTo("Segura123");
         tokenFor("ana@maia.local", "Segura123");
 
         admin(post("/api/administration/technicians"),
@@ -182,7 +182,7 @@ class AdministrationIT extends AbstractAgentIT {
         admin(put("/api/administration/technicians/" + tech),
                 "{\"fullName\":\"Ana Pérez\",\"email\":\"ana@maia.local\",\"supportLevel\":3,\"maxCapacity\":6,\"available\":false}")
                 .andExpect(status().isOk());
-        assertThat(jdbc.queryForObject("SELECT support_level FROM technician WHERE user_id = ?", Integer.class, tech)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT technician_support_level FROM technician WHERE user_id = ?", Integer.class, tech)).isEqualTo(3);
 
         // Especialidades: crear, cambiar nivel (idempotente), validar rango y dar de baja
         admin(put("/api/administration/technicians/" + tech + "/skills/" + category), "{\"skillLevel\":4}")
@@ -194,19 +194,19 @@ class AdministrationIT extends AbstractAgentIT {
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].skillLevel").value(5));
         mvc.perform(delete("/api/administration/technicians/" + tech + "/skills/" + category).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
-        assertThat(jdbc.queryForObject("SELECT active FROM technician_skill WHERE technician_id = ? AND category_id = ?", Boolean.class, tech, category)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT technician_skill_active FROM technician_skill WHERE technician_id = ? AND category_id = ?", Boolean.class, tech, category)).isFalse();
         admin(put("/api/administration/technicians/" + tech + "/skills/" + category), "{\"skillLevel\":2}").andExpect(status().isOk());
-        assertThat(jdbc.queryForObject("SELECT active FROM technician_skill WHERE technician_id = ? AND category_id = ?", Boolean.class, tech, category)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT technician_skill_active FROM technician_skill WHERE technician_id = ? AND category_id = ?", Boolean.class, tech, category)).isTrue();
 
         // Con un ticket asignado no se puede desactivar; al liberarlo si, y ya no puede entrar
         long ticket = data.ticketInStatus(data.requester(data.customer("ACME", "STANDARD")), "ASSIGNED");
         long assignment = data.openAssignment(tech, ticket);
         mvc.perform(delete("/api/administration/technicians/" + tech).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isConflict());
-        jdbc.update("UPDATE ticket_assignment SET ended_at = now(), end_reason = 'CANCELLED' WHERE id = ?", assignment);
+        jdbc.update("UPDATE ticket_assignment SET ticket_assignment_ended_at = now(), ticket_assignment_end_reason = 'CANCELLED' WHERE ticket_assignment_id = ?", assignment);
         mvc.perform(delete("/api/administration/technicians/" + tech).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
-        assertThat(jdbc.queryForObject("SELECT active FROM app_user WHERE id = ?", Boolean.class, tech)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT user_active FROM user_account WHERE user_id = ?", Boolean.class, tech)).isFalse();
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ana@maia.local\",\"password\":\"Segura123\"}"))
                 .andExpect(status().isUnauthorized());

@@ -17,19 +17,19 @@ class TicketSlaEntity {
     @Column(name = "ticket_id")
     private Long ticketId;
 
-    @Column(name = "response_due_at", nullable = false)
+    @Column(name = "ticket_sla_response_due_at", nullable = false)
     private Instant responseDueAt;
 
-    @Column(name = "resolution_due_at", nullable = false)
+    @Column(name = "ticket_sla_resolution_due_at", nullable = false)
     private Instant resolutionDueAt;
 
-    @Column(name = "at_risk", nullable = false)
+    @Column(name = "ticket_sla_at_risk", nullable = false)
     private boolean atRisk;
 
-    @Column(name = "breached", nullable = false, updatable = false)
+    @Column(name = "ticket_sla_breached", nullable = false, updatable = false)
     private boolean breached;
 
-    @Column(name = "last_evaluated_at")
+    @Column(name = "ticket_sla_last_evaluated_at")
     private Instant lastEvaluatedAt;
 
     protected TicketSlaEntity() {

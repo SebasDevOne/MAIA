@@ -23,41 +23,42 @@ class AgentDecisionEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "agent_decision_id")
     private Long id;
 
     @Column(name = "ticket_id", nullable = false, updatable = false)
     private Long ticketId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "type", nullable = false, length = 20, updatable = false)
+    @Column(name = "agent_decision_type", nullable = false, length = 20, updatable = false)
     private DecisionType type;
 
-    @Column(name = "justification", nullable = false, updatable = false, columnDefinition = "text")
+    @Column(name = "agent_decision_justification", nullable = false, updatable = false, columnDefinition = "text")
     private String justification;
 
-    @Column(name = "confidence", nullable = false, precision = 4, scale = 3, updatable = false)
+    @Column(name = "agent_decision_confidence", nullable = false, precision = 4, scale = 3, updatable = false)
     private BigDecimal confidence;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "review_status", nullable = false, length = 20)
+    @Column(name = "agent_decision_review_status", nullable = false, length = 20)
     private ReviewStatus reviewStatus;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "payload", nullable = false, updatable = false, columnDefinition = "jsonb")
+    @Column(name = "agent_decision_payload", nullable = false, updatable = false, columnDefinition = "jsonb")
     private Map<String, Object> payload;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "agent_decision_created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     // Campos de la revision humana: nacen nulos y solo los escribe la consulta de revision
     @Column(name = "reviewed_by", insertable = false)
     private Long reviewedBy;
 
-    @Column(name = "reviewed_at", insertable = false)
+    @Column(name = "agent_decision_reviewed_at", insertable = false)
     private Instant reviewedAt;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "review_correction", insertable = false, columnDefinition = "jsonb")
+    @Column(name = "agent_decision_review_correction", insertable = false, columnDefinition = "jsonb")
     private Map<String, Object> reviewCorrection;
 
     protected AgentDecisionEntity() {

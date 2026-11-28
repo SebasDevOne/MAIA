@@ -15,6 +15,7 @@ class TicketStatusHistoryEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "ticket_status_history_id")
     private Long id;
 
     @Column(name = "ticket_id", nullable = false, updatable = false)
@@ -32,10 +33,10 @@ class TicketStatusHistoryEntity {
     @Column(name = "decision_id", updatable = false)
     private Long decisionId;
 
-    @Column(name = "reason", length = 250, updatable = false)
+    @Column(name = "ticket_status_history_reason", length = 250, updatable = false)
     private String reason;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "ticket_status_history_created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     protected TicketStatusHistoryEntity() {

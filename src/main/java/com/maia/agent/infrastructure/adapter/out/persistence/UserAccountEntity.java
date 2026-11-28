@@ -9,17 +9,17 @@ import org.hibernate.annotations.Immutable;
 /** Del usuario el agente solo necesita saber si esta activo. */
 @Entity
 @Immutable
-@Table(name = "app_user")
-class AppUserEntity {
+@Table(name = "user_account")
+class UserAccountEntity {
 
     @Id
-    @Column(name = "id")
+    @Column(name = "user_id")
     private Long id;
 
-    @Column(name = "active")
+    @Column(name = "user_active")
     private boolean active;
 
-    protected AppUserEntity() {
+    protected UserAccountEntity() {
     }
 
     Long getId() {

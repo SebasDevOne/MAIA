@@ -12,21 +12,21 @@ import org.springframework.stereotype.Repository;
 class JdbcSlaRuleRepositoryAdapter implements SlaRuleRepositoryPort {
 
     private static final String SELECT = """
-            SELECT sp.id, sp.priority_id, p.name AS priority_name, sp.response_minutes, sp.resolution_minutes,
-                   sp.alert_threshold_pct, sp.escalation_threshold_pct, sp.max_auto_reassignments
+            SELECT sp.sla_policy_id, sp.priority_id, p.priority_name AS priority_name, sp.sla_policy_response_minutes, sp.sla_policy_resolution_minutes,
+                   sp.sla_policy_alert_threshold_pct, sp.sla_policy_escalation_threshold_pct, sp.sla_policy_max_auto_reassignments
             FROM sla_policy sp
-            JOIN priority p ON p.id = sp.priority_id
+            JOIN priority p ON p.priority_id = sp.priority_id
             """;
 
     private static final RowMapper<SlaRule> MAPPER = (rs, rowNum) -> new SlaRule(
-            rs.getLong("id"),
+            rs.getLong("sla_policy_id"),
             rs.getLong("priority_id"),
             rs.getString("priority_name"),
-            rs.getInt("response_minutes"),
-            rs.getInt("resolution_minutes"),
-            rs.getInt("alert_threshold_pct"),
-            rs.getInt("escalation_threshold_pct"),
-            rs.getInt("max_auto_reassignments"));
+            rs.getInt("sla_policy_response_minutes"),
+            rs.getInt("sla_policy_resolution_minutes"),
+            rs.getInt("sla_policy_alert_threshold_pct"),
+            rs.getInt("sla_policy_escalation_threshold_pct"),
+            rs.getInt("sla_policy_max_auto_reassignments"));
 
     private final JdbcTemplate jdbc;
 
@@ -36,18 +36,18 @@ class JdbcSlaRuleRepositoryAdapter implements SlaRuleRepositoryPort {
 
     @Override
     public List<SlaRule> findAll() {
-        return jdbc.query(SELECT + " ORDER BY p.level", MAPPER);
+        return jdbc.query(SELECT + " ORDER BY p.priority_level", MAPPER);
     }
 
     @Override
     public Optional<SlaRule> findById(Long id) {
-        return jdbc.query(SELECT + " WHERE sp.id = ?", MAPPER, id).stream().findFirst();
+        return jdbc.query(SELECT + " WHERE sp.sla_policy_id = ?", MAPPER, id).stream().findFirst();
     }
 
     @Override
     public boolean priorityExists(Long priorityId) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM priority WHERE id = ?)", Boolean.class, priorityId));
+                "SELECT EXISTS(SELECT 1 FROM priority WHERE priority_id = ?)", Boolean.class, priorityId));
     }
 
     @Override
@@ -59,10 +59,10 @@ class JdbcSlaRuleRepositoryAdapter implements SlaRuleRepositoryPort {
     @Override
     public SlaRule insert(SlaRule rule) {
         Long id = jdbc.queryForObject("""
-                INSERT INTO sla_policy (priority_id, response_minutes, resolution_minutes, alert_threshold_pct,
-                                        escalation_threshold_pct, max_auto_reassignments)
+                INSERT INTO sla_policy (priority_id, sla_policy_response_minutes, sla_policy_resolution_minutes, sla_policy_alert_threshold_pct,
+                                        sla_policy_escalation_threshold_pct, sla_policy_max_auto_reassignments)
                 VALUES (?, ?, ?, ?, ?, ?)
-                RETURNING id
+                RETURNING sla_policy_id
                 """, Long.class, rule.priorityId(), rule.responseMinutes(), rule.resolutionMinutes(),
                 rule.alertThresholdPct(), rule.escalationThresholdPct(), rule.maxAutoReassignments());
         return findById(id).orElseThrow();
@@ -72,9 +72,9 @@ class JdbcSlaRuleRepositoryAdapter implements SlaRuleRepositoryPort {
     public boolean update(SlaRule rule) {
         return jdbc.update("""
                 UPDATE sla_policy
-                SET response_minutes = ?, resolution_minutes = ?, alert_threshold_pct = ?,
-                    escalation_threshold_pct = ?, max_auto_reassignments = ?
-                WHERE id = ?
+                SET sla_policy_response_minutes = ?, sla_policy_resolution_minutes = ?, sla_policy_alert_threshold_pct = ?,
+                    sla_policy_escalation_threshold_pct = ?, sla_policy_max_auto_reassignments = ?
+                WHERE sla_policy_id = ?
                 """, rule.responseMinutes(), rule.resolutionMinutes(), rule.alertThresholdPct(),
                 rule.escalationThresholdPct(), rule.maxAutoReassignments(), rule.id()) > 0;
     }

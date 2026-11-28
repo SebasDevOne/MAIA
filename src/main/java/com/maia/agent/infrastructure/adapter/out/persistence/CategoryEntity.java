@@ -13,16 +13,16 @@ import org.hibernate.annotations.Immutable;
 class CategoryEntity {
 
     @Id
-    @Column(name = "id")
+    @Column(name = "category_id")
     private Long id;
 
-    @Column(name = "name")
+    @Column(name = "category_name")
     private String name;
 
-    @Column(name = "min_support_level")
+    @Column(name = "category_min_support_level")
     private Short minSupportLevel;
 
-    @Column(name = "active")
+    @Column(name = "category_active")
     private boolean active;
 
     protected CategoryEntity() {

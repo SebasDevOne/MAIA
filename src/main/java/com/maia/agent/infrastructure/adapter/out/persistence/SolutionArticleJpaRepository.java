@@ -12,15 +12,15 @@ interface SolutionArticleJpaRepository extends JpaRepository<SolutionArticleEnti
      * El CAST permite que categoryId sea nulo (ticket aun sin clasificar).
      */
     @Query(value = """
-            SELECT a.id AS id,
-                   a.title AS title,
-                   left(a.content, 200) AS snippet,
-                   CAST(ts_rank(to_tsvector('spanish', a.title || ' ' || a.content),
+            SELECT a.solution_article_id AS id,
+                   a.solution_article_title AS title,
+                   left(a.solution_article_content, 200) AS snippet,
+                   CAST(ts_rank(to_tsvector('spanish', a.solution_article_title || ' ' || a.solution_article_content),
                                 to_tsquery('spanish', :tsquery)) AS numeric) AS score
               FROM solution_article a
-             WHERE a.active
+             WHERE a.solution_article_active
                AND (CAST(:categoryId AS bigint) IS NULL OR a.category_id = :categoryId)
-               AND to_tsvector('spanish', a.title || ' ' || a.content) @@ to_tsquery('spanish', :tsquery)
+               AND to_tsvector('spanish', a.solution_article_title || ' ' || a.solution_article_content) @@ to_tsquery('spanish', :tsquery)
              ORDER BY score DESC
              LIMIT :maxResults
             """, nativeQuery = true)

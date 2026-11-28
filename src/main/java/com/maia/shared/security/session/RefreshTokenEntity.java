@@ -15,21 +15,22 @@ class RefreshTokenEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "refresh_token_id")
     private Long id;
 
     @Column(name = "user_id", nullable = false, updatable = false)
     private Long userId;
 
-    @Column(name = "session_id", nullable = false, updatable = false)
+    @Column(name = "refresh_token_session_id", nullable = false, updatable = false)
     private UUID sessionId;
 
-    @Column(name = "token_hash", nullable = false, updatable = false, length = 64)
+    @Column(name = "refresh_token_hash", nullable = false, updatable = false, length = 64)
     private String tokenHash;
 
-    @Column(name = "expires_at", nullable = false, updatable = false)
+    @Column(name = "refresh_token_expires_at", nullable = false, updatable = false)
     private Instant expiresAt;
 
-    @Column(name = "revoked_at")
+    @Column(name = "refresh_token_revoked_at")
     private Instant revokedAt;
 
     protected RefreshTokenEntity() {

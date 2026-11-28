@@ -58,12 +58,12 @@ public abstract class AbstractAgentIT {
         jdbc.execute("""
                 TRUNCATE ticket_triage_retry, ticket_status_history, ticket_assignment, agent_decision, ticket_sla, ticket_comment,
                          solution_suggestion, notification, ticket, technician_skill, technician, requester,
-                         device, refresh_token, solution_article, app_user, customer, category
+                         device, refresh_token, solution_article, user_account, customer, category
                 RESTART IDENTITY CASCADE
                 """);
         restoreCatalogs();
         String keys = String.join(",", Arrays.stream(AgentSettingKey.values()).map(k -> "'" + k.name() + "'").toList());
-        jdbc.update("DELETE FROM agent_setting WHERE setting_key IN (" + keys + ")");
+        jdbc.update("DELETE FROM agent_setting WHERE agent_setting_key IN (" + keys + ")");
         settings.initializeDefaults();
         llm.reset();
         clock.reset();
@@ -73,16 +73,16 @@ public abstract class AbstractAgentIT {
     private void restoreCatalogs() {
         jdbc.update("DELETE FROM sla_policy");
         jdbc.update("""
-                INSERT INTO sla_policy (priority_id, response_minutes, resolution_minutes)
-                SELECT p.id, v.response, v.resolution
+                INSERT INTO sla_policy (priority_id, sla_policy_response_minutes, sla_policy_resolution_minutes)
+                SELECT p.priority_id, v.response, v.resolution
                 FROM (VALUES ('CRITICAL', 15, 240), ('HIGH', 60, 480), ('MEDIUM', 240, 1440), ('LOW', 480, 4320))
-                     AS v(name, response, resolution)
-                JOIN priority p ON p.name = v.name
+                     AS v(priority_name, response, resolution)
+                JOIN priority p ON p.priority_name = v.priority_name
                 """);
-        jdbc.update("DELETE FROM customer_type WHERE name NOT IN ('STANDARD', 'PREMIUM', 'CRITICAL')");
+        jdbc.update("DELETE FROM customer_type WHERE customer_type_name NOT IN ('STANDARD', 'PREMIUM', 'CRITICAL')");
         jdbc.update("""
-                UPDATE customer_type SET active = TRUE, priority_factor =
-                    CASE name WHEN 'PREMIUM' THEN 1.25 WHEN 'CRITICAL' THEN 1.50 ELSE 1.00 END
+                UPDATE customer_type SET customer_type_active = TRUE, customer_type_priority_factor =
+                    CASE customer_type_name WHEN 'PREMIUM' THEN 1.25 WHEN 'CRITICAL' THEN 1.50 ELSE 1.00 END
                 """);
     }
 

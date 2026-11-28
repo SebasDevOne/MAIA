@@ -3,7 +3,7 @@ package com.maia.administration.domain.model;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Tecnico de soporte: un app_user con rol TECHNICIAN mas los datos de la tabla technician. */
+/** Tecnico de soporte: una user_account con rol TECHNICIAN mas los datos de la tabla technician. */
 public record Technician(
         Long userId,
         String fullName,

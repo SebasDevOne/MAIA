@@ -15,6 +15,7 @@ class SolutionSuggestionEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "solution_suggestion_id")
     private Long id;
 
     @Column(name = "ticket_id", nullable = false, updatable = false)
@@ -26,13 +27,13 @@ class SolutionSuggestionEntity {
     @Column(name = "similar_ticket_id", updatable = false)
     private Long similarTicketId;
 
-    @Column(name = "similarity_score", precision = 5, scale = 4, updatable = false)
+    @Column(name = "solution_suggestion_similarity_score", precision = 5, scale = 4, updatable = false)
     private BigDecimal similarityScore;
 
-    @Column(name = "accepted")
+    @Column(name = "solution_suggestion_accepted")
     private Boolean accepted;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "solution_suggestion_created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     protected SolutionSuggestionEntity() {

@@ -55,7 +55,7 @@ class AgentInfrastructureIT extends AbstractAgentIT {
     @Test
     void settingsAreSeededFromConfiguration() {
         assertThat(jdbc.queryForObject(
-                "SELECT setting_value FROM agent_setting WHERE setting_key = 'CONFIDENCE_THRESHOLD'", String.class))
+                "SELECT agent_setting_value FROM agent_setting WHERE agent_setting_key = 'CONFIDENCE_THRESHOLD'", String.class))
                 .isEqualTo("0.90");
     }
 
@@ -68,9 +68,9 @@ class AgentInfrastructureIT extends AbstractAgentIT {
                 DecisionType.TRIAGE, "Prueba", new BigDecimal("0.5"), ReviewStatus.PENDING,
                 Map.of("urgency", 3, "factor", "1.25"))));
 
-        assertThat(jdbc.queryForObject("SELECT payload->>'factor' FROM agent_decision WHERE id = ?",
+        assertThat(jdbc.queryForObject("SELECT agent_decision_payload->>'factor' FROM agent_decision WHERE agent_decision_id = ?",
                 String.class, decisionId)).isEqualTo("1.25");
-        assertThat(jdbc.queryForObject("SELECT review_status FROM agent_decision WHERE id = ?",
+        assertThat(jdbc.queryForObject("SELECT agent_decision_review_status FROM agent_decision WHERE agent_decision_id = ?",
                 String.class, decisionId)).isEqualTo("PENDING");
     }
 

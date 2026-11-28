@@ -14,13 +14,13 @@ class TechnicianEntity {
     @Column(name = "user_id")
     private Long userId;
 
-    @Column(name = "support_level", insertable = false, updatable = false)
+    @Column(name = "technician_support_level", insertable = false, updatable = false)
     private Short supportLevel;
 
-    @Column(name = "max_capacity", insertable = false, updatable = false)
+    @Column(name = "technician_max_capacity", insertable = false, updatable = false)
     private Short maxCapacity;
 
-    @Column(name = "available", insertable = false, updatable = false)
+    @Column(name = "technician_available", insertable = false, updatable = false)
     private boolean available;
 
     protected TechnicianEntity() {

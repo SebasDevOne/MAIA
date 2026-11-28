@@ -47,15 +47,15 @@ class ManualAssignmentIT extends AbstractAgentIT {
     private long reviewedTicket() {
         long ticket = data.ticketInStatus(requester, "IN_TRIAGE");
         jdbc.update("UPDATE ticket SET category_id = ?, priority_id = "
-                + "(SELECT id FROM priority WHERE name = 'HIGH') WHERE id = ?", category, ticket);
+                + "(SELECT priority_id FROM priority WHERE priority_name = 'HIGH') WHERE ticket_id = ?", category, ticket);
         return ticket;
     }
 
     private long pendingDecision(long ticket) {
-        jdbc.update("UPDATE ticket SET requires_review = true WHERE id = ?", ticket);
+        jdbc.update("UPDATE ticket SET ticket_requires_review = true WHERE ticket_id = ?", ticket);
         return jdbc.queryForObject("""
-                INSERT INTO agent_decision (ticket_id, type, justification, confidence, review_status)
-                VALUES (?, 'TRIAGE', 'm', 0, 'PENDING') RETURNING id
+                INSERT INTO agent_decision (ticket_id, agent_decision_type, agent_decision_justification, agent_decision_confidence, agent_decision_review_status)
+                VALUES (?, 'TRIAGE', 'm', 0, 'PENDING') RETURNING agent_decision_id
                 """, Long.class, ticket);
     }
 
@@ -74,10 +74,10 @@ class ManualAssignmentIT extends AbstractAgentIT {
 
         assertThat(data.status(ticket)).isEqualTo("ASSIGNED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_assignment WHERE ticket_id = ? "
-                + "AND technician_id = ? AND assigned_by = ? AND decision_id IS NULL AND ended_at IS NULL",
+                + "AND technician_id = ? AND assigned_by = ? AND decision_id IS NULL AND ticket_assignment_ended_at IS NULL",
                 Long.class, ticket, technician, admin)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_status_history WHERE ticket_id = ? "
-                + "AND changed_by = ? AND reason = 'Asignacion manual'", Long.class, ticket, admin)).isEqualTo(1);
+                + "AND changed_by = ? AND ticket_status_history_reason = 'Asignacion manual'", Long.class, ticket, admin)).isEqualTo(1);
     }
 
     @Test
@@ -142,7 +142,7 @@ class ManualAssignmentIT extends AbstractAgentIT {
                 .isInstanceOf(InvalidReviewException.class);
 
         review.correct(decision, admin, category,
-                jdbc.queryForObject("SELECT id FROM priority WHERE name = 'LOW'", Long.class));
+                jdbc.queryForObject("SELECT priority_id FROM priority WHERE priority_name = 'LOW'", Long.class));
         assignment.assign(ticket, data.technician(1, 5, true), admin);
         assertThat(data.status(ticket)).isEqualTo("ASSIGNED");
     }

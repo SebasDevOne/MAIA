@@ -12,7 +12,7 @@ import org.springframework.stereotype.Repository;
 class JdbcCustomerTypeRepositoryAdapter implements CustomerTypeRepositoryPort {
 
     private static final RowMapper<CustomerType> MAPPER = (rs, rowNum) -> new CustomerType(
-            rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("priority_factor"), rs.getBoolean("active"));
+            rs.getLong("customer_type_id"), rs.getString("customer_type_name"), rs.getBigDecimal("customer_type_priority_factor"), rs.getBoolean("customer_type_active"));
 
     private final JdbcTemplate jdbc;
 
@@ -22,51 +22,51 @@ class JdbcCustomerTypeRepositoryAdapter implements CustomerTypeRepositoryPort {
 
     @Override
     public List<CustomerType> findAllActive() {
-        return jdbc.query("SELECT id, name, priority_factor, active FROM customer_type WHERE active ORDER BY id",
+        return jdbc.query("SELECT customer_type_id, customer_type_name, customer_type_priority_factor, customer_type_active FROM customer_type WHERE customer_type_active ORDER BY customer_type_id",
                 MAPPER);
     }
 
     @Override
     public Optional<CustomerType> findActiveById(Long id) {
-        return jdbc.query("SELECT id, name, priority_factor, active FROM customer_type WHERE id = ? AND active",
+        return jdbc.query("SELECT customer_type_id, customer_type_name, customer_type_priority_factor, customer_type_active FROM customer_type WHERE customer_type_id = ? AND customer_type_active",
                 MAPPER, id).stream().findFirst();
     }
 
     @Override
     public boolean existsByName(String name) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM customer_type WHERE lower(name) = lower(?))", Boolean.class, name));
+                "SELECT EXISTS(SELECT 1 FROM customer_type WHERE lower(customer_type_name) = lower(?))", Boolean.class, name));
     }
 
     @Override
     public boolean existsByNameExceptId(String name, Long id) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM customer_type WHERE lower(name) = lower(?) AND id <> ?)",
+                "SELECT EXISTS(SELECT 1 FROM customer_type WHERE lower(customer_type_name) = lower(?) AND customer_type_id <> ?)",
                 Boolean.class, name, id));
     }
 
     @Override
     public CustomerType insert(CustomerType type) {
         Long id = jdbc.queryForObject(
-                "INSERT INTO customer_type (name, priority_factor) VALUES (?, ?) RETURNING id",
+                "INSERT INTO customer_type (customer_type_name, customer_type_priority_factor) VALUES (?, ?) RETURNING customer_type_id",
                 Long.class, type.name(), type.priorityFactor());
         return new CustomerType(id, type.name(), type.priorityFactor(), true);
     }
 
     @Override
     public boolean update(CustomerType type) {
-        return jdbc.update("UPDATE customer_type SET name = ?, priority_factor = ? WHERE id = ? AND active",
+        return jdbc.update("UPDATE customer_type SET customer_type_name = ?, customer_type_priority_factor = ? WHERE customer_type_id = ? AND customer_type_active",
                 type.name(), type.priorityFactor(), type.id()) > 0;
     }
 
     @Override
     public boolean hasActiveCustomers(Long id) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM customer WHERE customer_type_id = ? AND active)", Boolean.class, id));
+                "SELECT EXISTS(SELECT 1 FROM customer WHERE customer_type_id = ? AND customer_active)", Boolean.class, id));
     }
 
     @Override
     public boolean deactivate(Long id) {
-        return jdbc.update("UPDATE customer_type SET active = FALSE WHERE id = ? AND active", id) > 0;
+        return jdbc.update("UPDATE customer_type SET customer_type_active = FALSE WHERE customer_type_id = ? AND customer_type_active", id) > 0;
     }
 }

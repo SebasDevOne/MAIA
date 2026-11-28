@@ -49,15 +49,15 @@ class EscalationFlowIT extends AbstractAgentIT {
 
         assertThat(currentTechnician(ticket)).isEqualTo(techB);
         assertThat(data.status(ticket)).isEqualTo("ASSIGNED");
-        assertThat(intColumn(ticket, "auto_reassignment_count")).isEqualTo(1);
+        assertThat(intColumn(ticket, "ticket_auto_reassignment_count")).isEqualTo(1);
         assertThat(slaFlag(ticket)).isFalse();
-        assertThat(jdbc.queryForObject("SELECT last_evaluated_at FROM ticket_sla WHERE ticket_id = ?",
+        assertThat(jdbc.queryForObject("SELECT ticket_sla_last_evaluated_at FROM ticket_sla WHERE ticket_id = ?",
                 Timestamp.class, ticket).toInstant()).isEqualTo(t0.plus(Duration.ofMinutes(30)));
         Map<String, Object> closed = jdbc.queryForMap(
-                "SELECT end_reason, ended_at FROM ticket_assignment WHERE ticket_id = ? AND technician_id = ?",
+                "SELECT ticket_assignment_end_reason, ticket_assignment_ended_at FROM ticket_assignment WHERE ticket_id = ? AND technician_id = ?",
                 ticket, techA);
-        assertThat(closed.get("end_reason")).isEqualTo("REASSIGNED");
-        assertThat(decision(ticket, "REASSIGNMENT").get("confidence").toString()).isEqualTo("1.000");
+        assertThat(closed.get("ticket_assignment_end_reason")).isEqualTo("REASSIGNED");
+        assertThat(decision(ticket, "REASSIGNMENT").get("agent_decision_confidence").toString()).isEqualTo("1.000");
         // ASSIGNED -> ASSIGNED no es un cambio de estado: no hay fila nueva de historial
         assertThat(historyRows(ticket)).isEqualTo(3);
 
@@ -74,14 +74,14 @@ class EscalationFlowIT extends AbstractAgentIT {
 
         assertThat(currentTechnician(ticket)).isEqualTo(techC);
         assertThat(data.status(ticket)).isEqualTo("ESCALATED");
-        assertThat(intColumn(ticket, "required_support_level")).isEqualTo(2);
-        assertThat(intColumn(ticket, "auto_reassignment_count")).isEqualTo(2);
+        assertThat(intColumn(ticket, "ticket_required_support_level")).isEqualTo(2);
+        assertThat(intColumn(ticket, "ticket_auto_reassignment_count")).isEqualTo(2);
         Map<String, Object> escalationDecision = decision(ticket, "ESCALATION");
         assertThat(jdbc.queryForObject("""
-                SELECT h.decision_id FROM ticket_status_history h JOIN ticket_status s ON s.id = h.new_status_id
-                WHERE h.ticket_id = ? AND s.name = 'ESCALATED'""", Long.class, ticket))
-                .isEqualTo(escalationDecision.get("id"));
-        assertThat(jdbc.queryForObject("SELECT end_reason FROM ticket_assignment WHERE ticket_id = ? "
+                SELECT h.decision_id FROM ticket_status_history h JOIN ticket_status s ON s.ticket_status_id = h.new_status_id
+                WHERE h.ticket_id = ? AND s.ticket_status_name = 'ESCALATED'""", Long.class, ticket))
+                .isEqualTo(escalationDecision.get("agent_decision_id"));
+        assertThat(jdbc.queryForObject("SELECT ticket_assignment_end_reason FROM ticket_assignment WHERE ticket_id = ? "
                 + "AND technician_id = ?", String.class, ticket, techB)).isEqualTo("ESCALATED");
 
         // 4) Limite de reasignaciones (2/2): el agente se detiene y entrega a un humano
@@ -90,10 +90,10 @@ class EscalationFlowIT extends AbstractAgentIT {
         assertThat(escalation.scan()).isEqualTo(new ScanReport(1, 0, 0, 1, 0, 0));
 
         assertThat(currentTechnician(ticket)).isEqualTo(techC);
-        assertThat(jdbc.queryForObject("SELECT requires_review FROM ticket WHERE id = ?", Boolean.class, ticket)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT ticket_requires_review FROM ticket WHERE ticket_id = ?", Boolean.class, ticket)).isTrue();
         Map<String, Object> handoff = decision(ticket, "HANDOFF");
-        assertThat(handoff.get("review_status")).isEqualTo("PENDING");
-        assertThat(handoff.get("justification").toString()).contains("limite de reasignaciones").contains("2/2");
+        assertThat(handoff.get("agent_decision_review_status")).isEqualTo("PENDING");
+        assertThat(handoff.get("agent_decision_justification").toString()).contains("limite de reasignaciones").contains("2/2");
 
         // 5) El ticket sale del barrido
         assertThat(escalation.scan().candidates()).isZero();
@@ -111,9 +111,9 @@ class EscalationFlowIT extends AbstractAgentIT {
         assertThat(escalation.scan().handedOff()).isEqualTo(1);
 
         assertThat(currentTechnician(ticket)).isEqualTo(onlyTech);
-        assertThat(decision(ticket, "HANDOFF").get("justification").toString())
+        assertThat(decision(ticket, "HANDOFF").get("agent_decision_justification").toString())
                 .contains("no hay otro tecnico elegible");
-        assertThat(intColumn(ticket, "auto_reassignment_count")).isZero();
+        assertThat(intColumn(ticket, "ticket_auto_reassignment_count")).isZero();
     }
 
     @Test
@@ -126,8 +126,8 @@ class EscalationFlowIT extends AbstractAgentIT {
         clock.set(t0.plus(Duration.ofMinutes(440)));
         assertThat(escalation.scan().handedOff()).isEqualTo(1);
 
-        assertThat(intColumn(ticket, "required_support_level")).isEqualTo(1);
-        assertThat(decision(ticket, "HANDOFF").get("justification").toString()).contains("nivel >= 2");
+        assertThat(intColumn(ticket, "ticket_required_support_level")).isEqualTo(1);
+        assertThat(decision(ticket, "HANDOFF").get("agent_decision_justification").toString()).contains("nivel >= 2");
     }
 
     @Test
@@ -135,13 +135,13 @@ class EscalationFlowIT extends AbstractAgentIT {
         long tech = technician(1, 4);
         long resolved = data.ticketInStatus(requester, "RESOLVED");
         long underReview = data.ticketInStatus(requester, "ASSIGNED");
-        jdbc.update("UPDATE ticket SET requires_review = true WHERE id = ?", underReview);
+        jdbc.update("UPDATE ticket SET ticket_requires_review = true WHERE ticket_id = ?", underReview);
         long inactive = data.ticketInStatus(requester, "ASSIGNED");
-        jdbc.update("UPDATE ticket SET active = false WHERE id = ?", inactive);
+        jdbc.update("UPDATE ticket SET ticket_active = false WHERE ticket_id = ?", inactive);
         for (long t : new long[] {resolved, underReview, inactive}) {
             data.openAssignment(tech, t);
             jdbc.update("""
-                    INSERT INTO ticket_sla (ticket_id, response_due_at, resolution_due_at, at_risk)
+                    INSERT INTO ticket_sla (ticket_id, ticket_sla_response_due_at, ticket_sla_resolution_due_at, ticket_sla_at_risk)
                     VALUES (?, now(), now() + interval '1 hour', true)""", t);
         }
 
@@ -163,20 +163,20 @@ class EscalationFlowIT extends AbstractAgentIT {
 
     /** Lo que haria HU-14 (otro modulo) al detectar riesgo. */
     private void markAtRisk(long ticket) {
-        jdbc.update("UPDATE ticket_sla SET at_risk = true WHERE ticket_id = ?", ticket);
+        jdbc.update("UPDATE ticket_sla SET ticket_sla_at_risk = true WHERE ticket_id = ?", ticket);
     }
 
     private boolean slaFlag(long ticket) {
-        return jdbc.queryForObject("SELECT at_risk FROM ticket_sla WHERE ticket_id = ?", Boolean.class, ticket);
+        return jdbc.queryForObject("SELECT ticket_sla_at_risk FROM ticket_sla WHERE ticket_id = ?", Boolean.class, ticket);
     }
 
     private long currentTechnician(long ticket) {
         return jdbc.queryForObject("SELECT technician_id FROM ticket_assignment WHERE ticket_id = ? "
-                + "AND ended_at IS NULL", Long.class, ticket);
+                + "AND ticket_assignment_ended_at IS NULL", Long.class, ticket);
     }
 
     private int intColumn(long ticket, String column) {
-        return jdbc.queryForObject("SELECT " + column + " FROM ticket WHERE id = ?", Integer.class, ticket);
+        return jdbc.queryForObject("SELECT " + column + " FROM ticket WHERE ticket_id = ?", Integer.class, ticket);
     }
 
     private int historyRows(long ticket) {
@@ -185,7 +185,7 @@ class EscalationFlowIT extends AbstractAgentIT {
     }
 
     private Map<String, Object> decision(long ticket, String type) {
-        return jdbc.queryForMap("SELECT id, confidence, review_status, justification FROM agent_decision "
-                + "WHERE ticket_id = ? AND type = ? ORDER BY id DESC LIMIT 1", ticket, type);
+        return jdbc.queryForMap("SELECT agent_decision_id, agent_decision_confidence, agent_decision_review_status, agent_decision_justification FROM agent_decision "
+                + "WHERE ticket_id = ? AND agent_decision_type = ? ORDER BY agent_decision_id DESC LIMIT 1", ticket, type);
     }
 }

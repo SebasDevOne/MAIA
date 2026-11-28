@@ -42,7 +42,7 @@ class SessionFlowIT extends AbstractAgentIT {
 
         assertThat(second.get("refreshToken").asText()).isNotEqualTo(first.get("refreshToken").asText());
         callApi(second).andExpect(status().isOk());
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_token WHERE token_hash = ?", Long.class,
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_token WHERE refresh_token_hash = ?", Long.class,
                 second.get("refreshToken").asText())).isZero();
     }
 
@@ -91,7 +91,7 @@ class SessionFlowIT extends AbstractAgentIT {
         clock.reset();
 
         JsonNode session = login();
-        jdbc.update("UPDATE app_user SET active = FALSE WHERE id = ?", admin);
+        jdbc.update("UPDATE user_account SET user_active = FALSE WHERE user_id = ?", admin);
         refresh(session).andExpect(status().isUnauthorized());
     }
 
@@ -112,7 +112,7 @@ class SessionFlowIT extends AbstractAgentIT {
         List<Integer> statuses = calls.stream().map(CompletableFuture::join).toList();
 
         assertThat(statuses).containsOnlyOnce(200).containsOnly(200, 401);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_token WHERE revoked_at IS NULL", Long.class))
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_token WHERE refresh_token_revoked_at IS NULL", Long.class))
                 .isZero();
     }
 

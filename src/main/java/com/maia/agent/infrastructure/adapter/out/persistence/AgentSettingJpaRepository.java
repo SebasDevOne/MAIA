@@ -10,21 +10,21 @@ interface AgentSettingJpaRepository extends JpaRepository<AgentSettingEntity, St
 
     @Modifying
     @Query(value = """
-            INSERT INTO agent_setting (setting_key, setting_value, description, updated_at)
+            INSERT INTO agent_setting (agent_setting_key, agent_setting_value, agent_setting_description, agent_setting_updated_at)
             VALUES (:key, :value, :description, :now)
-            ON CONFLICT (setting_key) DO NOTHING
+            ON CONFLICT (agent_setting_key) DO NOTHING
             """, nativeQuery = true)
     int insertIfAbsent(@Param("key") String key, @Param("value") String value,
                        @Param("description") String description, @Param("now") Instant now);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
-            INSERT INTO agent_setting (setting_key, setting_value, description, updated_at)
+            INSERT INTO agent_setting (agent_setting_key, agent_setting_value, agent_setting_description, agent_setting_updated_at)
             VALUES (:key, :value, :description, :now)
-            ON CONFLICT (setting_key) DO UPDATE
-               SET setting_value = EXCLUDED.setting_value,
-                   description   = EXCLUDED.description,
-                   updated_at    = EXCLUDED.updated_at
+            ON CONFLICT (agent_setting_key) DO UPDATE
+               SET agent_setting_value = EXCLUDED.agent_setting_value,
+                   agent_setting_description   = EXCLUDED.agent_setting_description,
+                   agent_setting_updated_at    = EXCLUDED.agent_setting_updated_at
             """, nativeQuery = true)
     int upsert(@Param("key") String key, @Param("value") String value,
                @Param("description") String description, @Param("now") Instant now);

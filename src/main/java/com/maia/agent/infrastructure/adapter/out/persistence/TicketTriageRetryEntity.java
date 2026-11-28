@@ -17,16 +17,16 @@ class TicketTriageRetryEntity {
     @Column(name = "ticket_id")
     private Long ticketId;
 
-    @Column(name = "attempts")
+    @Column(name = "ticket_triage_retry_attempts")
     private Short attempts;
 
-    @Column(name = "next_attempt_at")
+    @Column(name = "ticket_triage_retry_next_attempt_at")
     private Instant nextAttemptAt;
 
-    @Column(name = "last_error", length = 500)
+    @Column(name = "ticket_triage_retry_last_error", length = 500)
     private String lastError;
 
-    @Column(name = "updated_at")
+    @Column(name = "ticket_triage_retry_updated_at")
     private Instant updatedAt;
 
     protected TicketTriageRetryEntity() {

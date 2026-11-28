@@ -13,13 +13,13 @@ import org.hibernate.annotations.Immutable;
 class TicketStatusEntity {
 
     @Id
-    @Column(name = "id")
+    @Column(name = "ticket_status_id")
     private Long id;
 
-    @Column(name = "name")
+    @Column(name = "ticket_status_name")
     private String name;
 
-    @Column(name = "is_final")
+    @Column(name = "ticket_status_is_final")
     private boolean finalStatus;
 
     protected TicketStatusEntity() {

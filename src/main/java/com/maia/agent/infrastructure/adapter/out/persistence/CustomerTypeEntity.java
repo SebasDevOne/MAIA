@@ -14,13 +14,13 @@ import org.hibernate.annotations.Immutable;
 class CustomerTypeEntity {
 
     @Id
-    @Column(name = "id")
+    @Column(name = "customer_type_id")
     private Long id;
 
-    @Column(name = "name")
+    @Column(name = "customer_type_name")
     private String name;
 
-    @Column(name = "priority_factor")
+    @Column(name = "customer_type_priority_factor")
     private BigDecimal priorityFactor;
 
     protected CustomerTypeEntity() {

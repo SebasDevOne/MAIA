@@ -11,16 +11,16 @@ import java.time.Instant;
 class AgentSettingEntity {
 
     @Id
-    @Column(name = "setting_key", length = 60)
+    @Column(name = "agent_setting_key", length = 60)
     private String key;
 
-    @Column(name = "setting_value", nullable = false, length = 250)
+    @Column(name = "agent_setting_value", nullable = false, length = 250)
     private String value;
 
-    @Column(name = "description", length = 250)
+    @Column(name = "agent_setting_description", length = 250)
     private String description;
 
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "agent_setting_updated_at", nullable = false)
     private Instant updatedAt;
 
     protected AgentSettingEntity() {

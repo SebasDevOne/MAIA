@@ -26,7 +26,7 @@ interface TechnicianJpaRepository extends JpaRepository<TechnicianEntity, Long> 
                            AND st.finalStatus = false),
                        t.maxCapacity)
               FROM TechnicianEntity t
-              JOIN AppUserEntity u ON u.id = t.userId
+              JOIN UserAccountEntity u ON u.id = t.userId
               JOIN TechnicianSkillEntity s ON s.id.technicianId = t.userId
              WHERE s.id.categoryId = :categoryId
                AND s.active = true
@@ -55,7 +55,7 @@ interface TechnicianJpaRepository extends JpaRepository<TechnicianEntity, Long> 
                            AND st.finalStatus = false),
                        t.maxCapacity)
               FROM TechnicianEntity t
-              JOIN AppUserEntity u ON u.id = t.userId
+              JOIN UserAccountEntity u ON u.id = t.userId
              WHERE t.userId = :technicianId
             """)
     Optional<TechnicianWorkloadRow> findWorkload(@Param("technicianId") Long technicianId);

@@ -18,6 +18,7 @@ class TicketAssignmentEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "ticket_assignment_id")
     private Long id;
 
     @Column(name = "ticket_id", nullable = false, updatable = false)
@@ -32,14 +33,14 @@ class TicketAssignmentEntity {
     @Column(name = "assigned_by", updatable = false)
     private Long assignedBy;
 
-    @Column(name = "assigned_at", nullable = false, updatable = false)
+    @Column(name = "ticket_assignment_assigned_at", nullable = false, updatable = false)
     private Instant assignedAt;
 
-    @Column(name = "ended_at")
+    @Column(name = "ticket_assignment_ended_at")
     private Instant endedAt;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "end_reason", length = 20)
+    @Column(name = "ticket_assignment_end_reason", length = 20)
     private AssignmentEndReason endReason;
 
     protected TicketAssignmentEntity() {

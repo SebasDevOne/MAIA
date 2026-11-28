@@ -31,10 +31,10 @@ class ReviewAndSuggestionFlowIT extends AbstractAgentIT {
         long ticket = data.newTicket(data.requester(data.customer("C" + System.nanoTime(), null)),
                 "Falla de la vpn", createdAt);
         jdbc.update("""
-                UPDATE ticket SET requires_review = true,
-                       category_id = COALESCE((SELECT min(id) FROM category), category_id),
-                       priority_id = (SELECT id FROM priority WHERE name = 'MEDIUM')
-                WHERE id = ?
+                UPDATE ticket SET ticket_requires_review = true,
+                       category_id = COALESCE((SELECT min(category_id) FROM category), category_id),
+                       priority_id = (SELECT priority_id FROM priority WHERE priority_name = 'MEDIUM')
+                WHERE ticket_id = ?
                 """, ticket);
         return ticket;
     }
@@ -46,8 +46,8 @@ class ReviewAndSuggestionFlowIT extends AbstractAgentIT {
 
     private long pendingDecision(long ticketId) {
         return jdbc.queryForObject("""
-                INSERT INTO agent_decision (ticket_id, type, justification, confidence, review_status)
-                VALUES (?, 'TRIAGE', 'm', 0, 'PENDING') RETURNING id
+                INSERT INTO agent_decision (ticket_id, agent_decision_type, agent_decision_justification, agent_decision_confidence, agent_decision_review_status)
+                VALUES (?, 'TRIAGE', 'm', 0, 'PENDING') RETURNING agent_decision_id
                 """, Long.class, ticketId);
     }
 
@@ -56,11 +56,11 @@ class ReviewAndSuggestionFlowIT extends AbstractAgentIT {
     }
 
     private boolean requiresReview(long ticket) {
-        return jdbc.queryForObject("SELECT requires_review FROM ticket WHERE id = ?", Boolean.class, ticket);
+        return jdbc.queryForObject("SELECT ticket_requires_review FROM ticket WHERE ticket_id = ?", Boolean.class, ticket);
     }
 
     private long priority(String name) {
-        return jdbc.queryForObject("SELECT id FROM priority WHERE name = ?", Long.class, name);
+        return jdbc.queryForObject("SELECT priority_id FROM priority WHERE priority_name = ?", Long.class, name);
     }
 
     @Test
@@ -71,9 +71,9 @@ class ReviewAndSuggestionFlowIT extends AbstractAgentIT {
 
         review.correct(pendingDecision(ticket), reviewer(), category, priority("CRITICAL"));
 
-        assertThat(jdbc.queryForObject("SELECT required_support_level FROM ticket WHERE id = ?", Integer.class,
+        assertThat(jdbc.queryForObject("SELECT ticket_required_support_level FROM ticket WHERE ticket_id = ?", Integer.class,
                 ticket)).isEqualTo(3);
-        Instant due = jdbc.queryForObject("SELECT resolution_due_at FROM ticket_sla WHERE ticket_id = ?",
+        Instant due = jdbc.queryForObject("SELECT ticket_sla_resolution_due_at FROM ticket_sla WHERE ticket_id = ?",
                 java.sql.Timestamp.class, ticket).toInstant();
         assertThat(Duration.between(createdAt, due)).isEqualTo(Duration.ofMinutes(240));
         assertThat(requiresReview(ticket)).isFalse();
@@ -91,7 +91,7 @@ class ReviewAndSuggestionFlowIT extends AbstractAgentIT {
         assertThatThrownBy(() -> review.correct(decision, reviewer, category, 9999L))
                 .isInstanceOf(InvalidReviewException.class);
         assertThat(requiresReview(ticket)).isTrue();
-        assertThat(jdbc.queryForObject("SELECT review_status FROM agent_decision WHERE id = ?", String.class,
+        assertThat(jdbc.queryForObject("SELECT agent_decision_review_status FROM agent_decision WHERE agent_decision_id = ?", String.class,
                 decision)).isEqualTo("PENDING");
     }
 
@@ -139,7 +139,7 @@ class ReviewAndSuggestionFlowIT extends AbstractAgentIT {
         long category = data.category("Redes", 1);
         long author = reviewer();
         for (int i = 0; i < 3; i++) {
-            jdbc.update("INSERT INTO solution_article (category_id, created_by, title, content) VALUES (?, ?, ?, ?)",
+            jdbc.update("INSERT INTO solution_article (category_id, created_by, solution_article_title, solution_article_content) VALUES (?, ?, ?, ?)",
                     category, author, "Falla de la vpn " + i, "Reiniciar la vpn");
         }
 

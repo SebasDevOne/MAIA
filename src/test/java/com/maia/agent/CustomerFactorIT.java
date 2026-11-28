@@ -37,7 +37,7 @@ class CustomerFactorIT extends AbstractAgentIT {
     @Test
     void schemaRejectsFactorsAboveTheMaximumCoveredByPriorityRanges() {
         assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO customer_type (name, priority_factor) VALUES ('VIP', 2.00)"))
+                "INSERT INTO customer_type (customer_type_name, customer_type_priority_factor) VALUES ('VIP', 2.00)"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

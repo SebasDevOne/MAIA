@@ -41,17 +41,17 @@ class AssignmentFlowIT extends AbstractAgentIT {
         assertThat(assignment.get("assigned_by")).isNull();
 
         Map<String, Object> decision = jdbc.queryForMap(
-                "SELECT id, review_status, confidence FROM agent_decision WHERE ticket_id = ? AND type = 'ASSIGNMENT'",
+                "SELECT agent_decision_id, agent_decision_review_status, agent_decision_confidence FROM agent_decision WHERE ticket_id = ? AND agent_decision_type = 'ASSIGNMENT'",
                 ticket);
-        assertThat(assignment.get("decision_id")).isEqualTo(decision.get("id"));
-        assertThat(decision.get("review_status")).isEqualTo("NOT_REQUIRED");
-        assertThat(decision.get("confidence").toString()).isEqualTo("1.000");
+        assertThat(assignment.get("decision_id")).isEqualTo(decision.get("agent_decision_id"));
+        assertThat(decision.get("agent_decision_review_status")).isEqualTo("NOT_REQUIRED");
+        assertThat(decision.get("agent_decision_confidence").toString()).isEqualTo("1.000");
 
         // IN_TRIAGE -> ASSIGNED firmado por la decision ASSIGNMENT
         assertThat(jdbc.queryForObject("""
                 SELECT h.decision_id FROM ticket_status_history h
-                JOIN ticket_status s ON s.id = h.new_status_id
-                WHERE h.ticket_id = ? AND s.name = 'ASSIGNED'""", Long.class, ticket)).isEqualTo(decision.get("id"));
+                JOIN ticket_status s ON s.ticket_status_id = h.new_status_id
+                WHERE h.ticket_id = ? AND s.ticket_status_name = 'ASSIGNED'""", Long.class, ticket)).isEqualTo(decision.get("agent_decision_id"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_status_history WHERE ticket_id = ? "
                 + "AND changed_by IS NULL AND decision_id IS NULL", Integer.class, ticket)).isZero();
     }
@@ -87,10 +87,10 @@ class AssignmentFlowIT extends AbstractAgentIT {
         data.skill(unavailable, category, 5);
         long inactiveUser = data.technician(3, 5, true);
         data.skill(inactiveUser, category, 5);
-        jdbc.update("UPDATE app_user SET active = false WHERE id = ?", inactiveUser);
+        jdbc.update("UPDATE user_account SET user_active = false WHERE user_id = ?", inactiveUser);
         long inactiveSkill = data.technician(3, 5, true);
         data.skill(inactiveSkill, category, 5);
-        jdbc.update("UPDATE technician_skill SET active = false WHERE technician_id = ?", inactiveSkill);
+        jdbc.update("UPDATE technician_skill SET technician_skill_active = false WHERE technician_id = ?", inactiveSkill);
         long lowLevel = data.technician(1, 5, true);
         data.skill(lowLevel, category, 5);
         long full = data.technician(2, 1, true);
@@ -102,14 +102,14 @@ class AssignmentFlowIT extends AbstractAgentIT {
         long ticket = createAndWait("Nadie puede");
 
         assertThat(data.status(ticket)).isEqualTo("IN_TRIAGE");
-        assertThat(jdbc.queryForObject("SELECT requires_review FROM ticket WHERE id = ?", Boolean.class, ticket)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT ticket_requires_review FROM ticket WHERE ticket_id = ?", Boolean.class, ticket)).isTrue();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_assignment WHERE ticket_id = ?", Integer.class,
                 ticket)).isZero();
         Map<String, Object> decision = jdbc.queryForMap(
-                "SELECT review_status, justification FROM agent_decision WHERE ticket_id = ? AND type = 'ASSIGNMENT'",
+                "SELECT agent_decision_review_status, agent_decision_justification FROM agent_decision WHERE ticket_id = ? AND agent_decision_type = 'ASSIGNMENT'",
                 ticket);
-        assertThat(decision.get("review_status")).isEqualTo("PENDING");
-        assertThat(decision.get("justification").toString()).contains("Sin tecnico elegible");
+        assertThat(decision.get("agent_decision_review_status")).isEqualTo("PENDING");
+        assertThat(decision.get("agent_decision_justification").toString()).contains("Sin tecnico elegible");
     }
 
     @Test
@@ -122,11 +122,11 @@ class AssignmentFlowIT extends AbstractAgentIT {
         tickets.forEach(t -> publishInTransaction(new TicketCreatedEvent(t)));
         await().atMost(Duration.ofSeconds(15)).until(() -> tickets.stream()
                 .allMatch(t -> jdbc.queryForObject("SELECT count(*) FROM agent_decision WHERE ticket_id = ? "
-                        + "AND type = 'ASSIGNMENT'", Integer.class, t) == 1));
+                        + "AND agent_decision_type = 'ASSIGNMENT'", Integer.class, t) == 1));
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_assignment WHERE technician_id = ? "
-                + "AND ended_at IS NULL", Integer.class, onlyOne)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket WHERE id IN (?, ?, ?) AND requires_review",
+                + "AND ticket_assignment_ended_at IS NULL", Integer.class, onlyOne)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket WHERE ticket_id IN (?, ?, ?) AND ticket_requires_review",
                 Integer.class, tickets.get(0), tickets.get(1), tickets.get(2))).isEqualTo(2);
     }
 
@@ -134,14 +134,14 @@ class AssignmentFlowIT extends AbstractAgentIT {
         long ticket = data.newTicket(requester, title);
         publishInTransaction(new TicketCreatedEvent(ticket));
         await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.queryForObject(
-                "SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND type = 'ASSIGNMENT'", Integer.class,
+                "SELECT count(*) FROM agent_decision WHERE ticket_id = ? AND agent_decision_type = 'ASSIGNMENT'", Integer.class,
                 ticket) > 0);
         return ticket;
     }
 
     private long assignedTechnician(long ticket) {
         return jdbc.queryForObject(
-                "SELECT technician_id FROM ticket_assignment WHERE ticket_id = ? AND ended_at IS NULL", Long.class,
+                "SELECT technician_id FROM ticket_assignment WHERE ticket_id = ? AND ticket_assignment_ended_at IS NULL", Long.class,
                 ticket);
     }
 }

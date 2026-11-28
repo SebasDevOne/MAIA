@@ -15,10 +15,10 @@ class TechnicianSkillEntity {
     @EmbeddedId
     private TechnicianSkillId id;
 
-    @Column(name = "skill_level")
+    @Column(name = "technician_skill_level")
     private Short skillLevel;
 
-    @Column(name = "active")
+    @Column(name = "technician_skill_active")
     private boolean active;
 
     protected TechnicianSkillEntity() {
