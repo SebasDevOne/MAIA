@@ -1,5 +1,6 @@
 package com.maia.agent.domain.setting;
 
+import com.maia.agent.domain.exception.InvalidAgentSettingException;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Optional;

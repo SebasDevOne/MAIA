@@ -1,9 +1,9 @@
 package com.maia.agent.infrastructure.adapter.in.web;
 
+import com.maia.agent.application.exception.SuggestionNotFoundException;
+import com.maia.agent.application.exception.TicketNotFoundException;
 import com.maia.agent.application.port.in.SolutionSuggestionUseCase;
-import com.maia.agent.application.port.in.SolutionSuggestionUseCase.SuggestionNotFoundException;
 import com.maia.agent.application.port.in.SolutionSuggestionUseCase.SuggestionView;
-import com.maia.agent.application.port.in.SolutionSuggestionUseCase.TicketNotFoundException;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;

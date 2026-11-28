@@ -2,7 +2,7 @@ package com.maia.agent.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.maia.agent.application.port.out.UnitOfWorkPort.ConcurrentUpdateException;
+import com.maia.agent.application.exception.ConcurrentUpdateException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 

@@ -1,5 +1,6 @@
 package com.maia.agent.application.service;
 
+import com.maia.agent.application.exception.LlmUnavailableException;
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.in.TriageTicketUseCase;
 import com.maia.agent.application.port.out.AgentMetricsPort;
@@ -10,7 +11,6 @@ import com.maia.agent.application.port.out.DecisionLogPort;
 import com.maia.agent.application.port.out.DecisionLogPort.AgentDecisionRecord;
 import com.maia.agent.application.port.out.LlmClientPort;
 import com.maia.agent.application.port.out.LlmClientPort.CategoryOption;
-import com.maia.agent.application.port.out.LlmClientPort.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort.TriageRequest;
 import com.maia.agent.application.port.out.LlmClientPort.TriageResult;
 import com.maia.agent.application.port.out.RevisionPolicyPort;

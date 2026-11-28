@@ -1,5 +1,7 @@
 package com.maia.agent.application.service;
 
+import com.maia.agent.application.exception.SuggestionNotFoundException;
+import com.maia.agent.application.exception.TicketNotFoundException;
 import com.maia.agent.application.port.in.SolutionSuggestionUseCase;
 import com.maia.agent.application.port.out.SolutionSearchPort;
 import com.maia.agent.application.port.out.SolutionSearchPort.ArticleMatch;

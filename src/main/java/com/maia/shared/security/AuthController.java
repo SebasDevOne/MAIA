@@ -1,6 +1,6 @@
 package com.maia.shared.security;
 
-import com.maia.shared.security.LoginThrottle.LoginThrottledException;
+import com.maia.shared.security.exception.LoginThrottledException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;

@@ -10,9 +10,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.maia.agent.application.exception.LlmInvalidResponseException;
+import com.maia.agent.application.exception.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort.CategoryOption;
-import com.maia.agent.application.port.out.LlmClientPort.LlmInvalidResponseException;
-import com.maia.agent.application.port.out.LlmClientPort.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort.TriageRequest;
 import com.maia.agent.application.port.out.LlmClientPort.TriageResult;
 import java.math.BigDecimal;

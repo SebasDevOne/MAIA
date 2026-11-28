@@ -1,11 +1,12 @@
 package com.maia.agent.application.service;
 
+import com.maia.agent.application.exception.UnknownAgentSettingException;
 import com.maia.agent.application.port.in.ManageAgentSettingsUseCase;
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.out.AgentSettingsPort;
 import com.maia.agent.application.port.out.AgentSettingsPort.AgentSettingEntry;
+import com.maia.agent.domain.exception.InvalidAgentSettingException;
 import com.maia.agent.domain.setting.AgentSettingKey;
-import com.maia.agent.domain.setting.InvalidAgentSettingException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Arrays;

@@ -1,5 +1,6 @@
 package com.maia.agent.infrastructure.config;
 
+import com.maia.agent.application.exception.LlmUnavailableException;
 import com.maia.agent.application.port.in.ReadAgentDecisionsUseCase;
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.in.ReviewAgentDecisionUseCase;
@@ -17,7 +18,6 @@ import com.maia.agent.application.port.out.DecisionReviewPort;
 import com.maia.agent.application.port.out.SolutionSearchPort;
 import com.maia.agent.application.port.out.SuggestionPort;
 import com.maia.agent.application.port.out.LlmClientPort;
-import com.maia.agent.application.port.out.LlmClientPort.LlmUnavailableException;
 import com.maia.agent.application.port.out.RevisionPolicyPort;
 import com.maia.agent.application.port.out.SlaPolicyPort;
 import com.maia.agent.application.port.out.StatusHistoryPort;

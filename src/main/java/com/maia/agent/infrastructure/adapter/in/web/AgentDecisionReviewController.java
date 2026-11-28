@@ -1,8 +1,8 @@
 package com.maia.agent.infrastructure.adapter.in.web;
 
+import com.maia.agent.application.exception.DecisionNotFoundException;
+import com.maia.agent.application.exception.DecisionNotPendingException;
 import com.maia.agent.application.port.in.ReviewAgentDecisionUseCase;
-import com.maia.agent.application.port.in.ReviewAgentDecisionUseCase.DecisionNotFoundException;
-import com.maia.agent.application.port.in.ReviewAgentDecisionUseCase.DecisionNotPendingException;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

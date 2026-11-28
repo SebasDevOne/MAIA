@@ -1,5 +1,7 @@
 package com.maia.agent.support;
 
+import com.maia.agent.application.exception.LlmInvalidResponseException;
+import com.maia.agent.application.exception.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort;
 import java.math.BigDecimal;
 import java.util.concurrent.atomic.AtomicInteger;

@@ -17,18 +17,4 @@ public interface SolutionSuggestionUseCase {
 
     record SuggestionView(Long id, Long ticketId, Long articleId, String articleTitle,
                           String articleSnippet, BigDecimal score, Boolean accepted, Instant createdAt) {}
-
-    class TicketNotFoundException extends RuntimeException {
-
-        public TicketNotFoundException(Long id) {
-            super("Ticket " + id + " no encontrado");
-        }
-    }
-
-    class SuggestionNotFoundException extends RuntimeException {
-
-        public SuggestionNotFoundException(Long id) {
-            super("Sugerencia " + id + " no encontrada");
-        }
-    }
 }

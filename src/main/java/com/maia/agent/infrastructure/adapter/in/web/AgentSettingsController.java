@@ -1,9 +1,9 @@
 package com.maia.agent.infrastructure.adapter.in.web;
 
+import com.maia.agent.application.exception.UnknownAgentSettingException;
 import com.maia.agent.application.port.in.ManageAgentSettingsUseCase;
-import com.maia.agent.application.port.in.ManageAgentSettingsUseCase.UnknownAgentSettingException;
 import com.maia.agent.application.port.out.AgentSettingsPort.AgentSettingEntry;
-import com.maia.agent.domain.setting.InvalidAgentSettingException;
+import com.maia.agent.domain.exception.InvalidAgentSettingException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

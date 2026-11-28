@@ -1,6 +1,6 @@
 package com.maia.agent.application.service;
 
-import com.maia.agent.application.port.out.UnitOfWorkPort.ConcurrentUpdateException;
+import com.maia.agent.application.exception.ConcurrentUpdateException;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

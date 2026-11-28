@@ -8,9 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.maia.agent.application.exception.DecisionNotFoundException;
+import com.maia.agent.application.exception.DecisionNotPendingException;
 import com.maia.agent.application.port.in.ReviewAgentDecisionUseCase;
-import com.maia.agent.application.port.in.ReviewAgentDecisionUseCase.DecisionNotFoundException;
-import com.maia.agent.application.port.in.ReviewAgentDecisionUseCase.DecisionNotPendingException;
 import com.maia.shared.security.JwtProperties;
 import com.maia.shared.security.SecurityConfig;
 import org.junit.jupiter.api.Test;

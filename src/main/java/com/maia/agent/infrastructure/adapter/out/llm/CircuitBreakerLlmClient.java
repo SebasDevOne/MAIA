@@ -1,5 +1,6 @@
 package com.maia.agent.infrastructure.adapter.out.llm;
 
+import com.maia.agent.application.exception.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;

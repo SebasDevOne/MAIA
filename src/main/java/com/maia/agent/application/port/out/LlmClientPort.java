@@ -1,5 +1,7 @@
 package com.maia.agent.application.port.out;
 
+import com.maia.agent.application.exception.LlmInvalidResponseException;
+import com.maia.agent.application.exception.LlmUnavailableException;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -32,29 +34,5 @@ public interface LlmClientPort {
      * el caso de uso decide que hacer si llega incompleta o fuera de rango.
      */
     record TriageResult(Long categoryId, Integer urgency, Integer impact, BigDecimal confidence, String justification) {
-    }
-
-    /** Falla transitoria: el servicio de IA no respondio. */
-    class LlmUnavailableException extends RuntimeException {
-
-        public LlmUnavailableException(String message) {
-            super(message);
-        }
-
-        public LlmUnavailableException(String message, Throwable cause) {
-            super(message, cause);
-        }
-    }
-
-    /** Falla definitiva: el servicio respondio algo que no se puede usar. */
-    class LlmInvalidResponseException extends RuntimeException {
-
-        public LlmInvalidResponseException(String message) {
-            super(message);
-        }
-
-        public LlmInvalidResponseException(String message, Throwable cause) {
-            super(message, cause);
-        }
     }
 }

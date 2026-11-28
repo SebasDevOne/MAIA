@@ -3,9 +3,9 @@ package com.maia.agent.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.maia.agent.application.port.in.ManageAgentSettingsUseCase.UnknownAgentSettingException;
+import com.maia.agent.application.exception.UnknownAgentSettingException;
+import com.maia.agent.domain.exception.InvalidAgentSettingException;
 import com.maia.agent.domain.setting.AgentSettingKey;
-import com.maia.agent.domain.setting.InvalidAgentSettingException;
 import com.maia.agent.support.InMemoryAgentSettingsPort;
 import java.math.BigDecimal;
 import java.time.Duration;

@@ -9,6 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.maia.agent.application.exception.LlmInvalidResponseException;
+import com.maia.agent.application.exception.LlmUnavailableException;
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.out.AgentMetricsPort;
 import com.maia.agent.application.port.out.AgentMetricsPort.TriageOutcome;
@@ -17,8 +19,6 @@ import com.maia.agent.application.port.out.CustomerFactorPort;
 import com.maia.agent.application.port.out.DecisionLogPort;
 import com.maia.agent.application.port.out.DecisionLogPort.AgentDecisionRecord;
 import com.maia.agent.application.port.out.LlmClientPort;
-import com.maia.agent.application.port.out.LlmClientPort.LlmInvalidResponseException;
-import com.maia.agent.application.port.out.LlmClientPort.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort.TriageResult;
 import com.maia.agent.application.port.out.RevisionPolicyPort;
 import com.maia.agent.application.port.out.StatusHistoryPort;

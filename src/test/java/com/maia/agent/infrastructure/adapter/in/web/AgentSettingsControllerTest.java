@@ -8,10 +8,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.maia.agent.application.exception.UnknownAgentSettingException;
 import com.maia.agent.application.port.in.ManageAgentSettingsUseCase;
-import com.maia.agent.application.port.in.ManageAgentSettingsUseCase.UnknownAgentSettingException;
 import com.maia.agent.application.port.out.AgentSettingsPort.AgentSettingEntry;
-import com.maia.agent.domain.setting.InvalidAgentSettingException;
+import com.maia.agent.domain.exception.InvalidAgentSettingException;
 import com.maia.shared.security.JwtProperties;
 import com.maia.shared.security.SecurityConfig;
 import java.time.Instant;

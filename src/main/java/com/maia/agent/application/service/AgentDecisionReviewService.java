@@ -1,5 +1,7 @@
 package com.maia.agent.application.service;
 
+import com.maia.agent.application.exception.DecisionNotFoundException;
+import com.maia.agent.application.exception.DecisionNotPendingException;
 import com.maia.agent.application.port.in.ReadAgentDecisionsUseCase.AgentDecisionView;
 import com.maia.agent.application.port.in.ReviewAgentDecisionUseCase;
 import com.maia.agent.application.port.out.DecisionQueryPort;

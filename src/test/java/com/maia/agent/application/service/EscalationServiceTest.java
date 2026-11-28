@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.maia.agent.application.exception.ConcurrentUpdateException;
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.in.ScanAtRiskTicketsUseCase.ScanReport;
 import com.maia.agent.application.port.out.AssignmentPort;
@@ -22,7 +23,6 @@ import com.maia.agent.application.port.out.StatusTransitionPort;
 import com.maia.agent.application.port.out.TechnicianPort;
 import com.maia.agent.application.port.out.TicketPort;
 import com.maia.agent.application.port.out.TicketSlaPort;
-import com.maia.agent.application.port.out.UnitOfWorkPort.ConcurrentUpdateException;
 import com.maia.agent.domain.model.AgentTicket;
 import com.maia.agent.domain.model.SlaPolicy;
 import com.maia.agent.domain.model.TicketStatus;

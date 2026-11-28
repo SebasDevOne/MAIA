@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.maia.agent.support.MutableClock;
-import com.maia.shared.security.LoginThrottle.LoginThrottledException;
+import com.maia.shared.security.exception.LoginThrottledException;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 

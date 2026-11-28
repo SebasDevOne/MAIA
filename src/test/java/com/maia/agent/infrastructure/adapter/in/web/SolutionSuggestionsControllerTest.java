@@ -11,10 +11,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.maia.agent.application.exception.SuggestionNotFoundException;
+import com.maia.agent.application.exception.TicketNotFoundException;
 import com.maia.agent.application.port.in.SolutionSuggestionUseCase;
-import com.maia.agent.application.port.in.SolutionSuggestionUseCase.SuggestionNotFoundException;
 import com.maia.agent.application.port.in.SolutionSuggestionUseCase.SuggestionView;
-import com.maia.agent.application.port.in.SolutionSuggestionUseCase.TicketNotFoundException;
 import com.maia.shared.security.JwtProperties;
 import com.maia.shared.security.SecurityConfig;
 import java.math.BigDecimal;

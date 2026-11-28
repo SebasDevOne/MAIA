@@ -3,9 +3,9 @@ package com.maia.agent.infrastructure.adapter.out.llm;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.maia.agent.application.exception.LlmInvalidResponseException;
+import com.maia.agent.application.exception.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort.CategoryOption;
-import com.maia.agent.application.port.out.LlmClientPort.LlmInvalidResponseException;
-import com.maia.agent.application.port.out.LlmClientPort.LlmUnavailableException;
 import com.maia.agent.application.port.out.LlmClientPort.TriageRequest;
 import com.maia.agent.support.ProgrammableLlmClient;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;

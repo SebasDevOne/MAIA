@@ -1,5 +1,6 @@
 package com.maia.agent.infrastructure.adapter.out.persistence;
 
+import com.maia.agent.application.exception.ConcurrentUpdateException;
 import com.maia.agent.application.port.out.UnitOfWorkPort;
 import java.util.function.Supplier;
 import org.springframework.dao.OptimisticLockingFailureException;

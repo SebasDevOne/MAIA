@@ -1,5 +1,6 @@
 package com.maia.agent.application.port.out;
 
+import com.maia.agent.application.exception.ConcurrentUpdateException;
 import java.util.function.Supplier;
 
 /**
@@ -9,11 +10,4 @@ import java.util.function.Supplier;
 public interface UnitOfWorkPort {
 
     <T> T inTransaction(Supplier<T> work);
-
-    class ConcurrentUpdateException extends RuntimeException {
-
-        public ConcurrentUpdateException(String message, Throwable cause) {
-            super(message, cause);
-        }
-    }
 }

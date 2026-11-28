@@ -12,11 +12,4 @@ public interface ManageAgentSettingsUseCase {
 
     /** Siembra los valores iniciales (.env) de las claves que aun no existen en la base. */
     void initializeDefaults();
-
-    class UnknownAgentSettingException extends RuntimeException {
-
-        public UnknownAgentSettingException(String key) {
-            super("Clave de configuracion desconocida: " + key);
-        }
-    }
 }
