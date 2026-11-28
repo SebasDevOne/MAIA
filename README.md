@@ -16,7 +16,7 @@ Las migraciones de Flyway están en `src/main/resources/db/migration` y Hibernat
 
 ## 2. Seguridad
 
-La seguridad base usa Spring Security con tokens JWT firmados con HS256 y sin sesión. Todo endpoint queda cerrado por defecto: si un compañero agrega un controlador y olvida declarar reglas, igual exige token. Solo están abiertos `POST /api/auth/login` y `/actuator/health`, y `/api/agent/**` exige el rol ADMIN.
+La seguridad base usa Spring Security con tokens JWT firmados con HS256 y sin sesión. Todo endpoint queda cerrado por defecto: si un compañero agrega un controlador y olvida declarar reglas, igual exige token. Son públicos `POST /api/auth/login`, `POST /api/auth/register` y `/actuator/health`, y `/api/agent/**` exige el rol ADMIN.
 
 El login valida contra `app_user` y `role`. Un usuario o un rol inactivo no puede entrar, y el mensaje de error es siempre el mismo ("Credenciales inválidas"), para no revelar si el correo existe. El primer administrador se puede crear desde el `.env` con `MAIA_BOOTSTRAP_ADMIN_*`; solo se inserta si ese correo no existe.
 
@@ -25,6 +25,12 @@ El login también tiene un freno contra fuerza bruta. Después de 5 intentos fal
 Las métricas de `/actuator/metrics` y `/actuator/prometheus` exigen el rol ADMIN, porque revelan volumen de trabajo y fallas internas.
 
 Si el módulo de usuarios necesita otro esquema (refresh tokens, OAuth), basta con reemplazar el paquete `com.maia.shared.security`, ya que el resto del código no depende de cómo se emite el token.
+
+### 2.1 Registro y creación de tickets
+
+`POST /api/auth/register` recibe `fullName`, `email` y `password`. El correo es único sin distinguir mayúsculas; un duplicado responde 409. La contraseña debe tener entre 12 y 72 caracteres ASCII, con mayúscula, minúscula, número y un símbolo de `!@#$%&*._-`. La cuenta recibe el rol CUSTOMER y se crea junto con un cliente STANDARD independiente y su solicitante.
+
+`POST /api/tickets` requiere un JWT de CUSTOMER y recibe `title` y `description`. Tras quitar espacios al principio y al final, el título debe tener entre 5 y 120 caracteres y la descripción entre 10 y 5000. Los errores de validación devuelven 400 con un mapa `errors` de campo a lista de mensajes. El ticket se guarda inicialmente en NEW; su historial y `TicketCreatedEvent` se registran en la misma transacción. El agente puede cambiar el estado después del commit, incluso antes de que el cliente consulte el ticket.
 
 ## 3. Módulo del agente (`com.maia.agent`)
 

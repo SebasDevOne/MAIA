@@ -2,6 +2,8 @@ package com.maia.shared.web;
 
 import com.maia.shared.security.RegistrationController;
 import com.maia.shared.security.RegistrationService.DuplicateEmailException;
+import com.maia.ticket.application.TicketCreationService.InactiveRequesterException;
+import com.maia.ticket.infrastructure.adapter.in.web.TicketController;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,7 +14,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(assignableTypes = RegistrationController.class)
+@RestControllerAdvice(assignableTypes = {RegistrationController.class, TicketController.class})
 public class ValidationErrorAdvice {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -32,4 +34,8 @@ public class ValidationErrorAdvice {
         return body;
     }
 
+    @ExceptionHandler(InactiveRequesterException.class)
+    ProblemDetail onInactiveRequester(InactiveRequesterException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
 }
