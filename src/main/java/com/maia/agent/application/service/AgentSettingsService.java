@@ -92,6 +92,16 @@ public class AgentSettingsService implements ManageAgentSettingsUseCase, ReadAge
         return Integer.parseInt(current(AgentSettingKey.TRIAGE_MAX_ATTEMPTS));
     }
 
+    @Override
+    public BigDecimal suggestionMinScore() {
+        return new BigDecimal(current(AgentSettingKey.SIMILARITY_MIN_SCORE));
+    }
+
+    @Override
+    public int suggestionsMax() {
+        return Integer.parseInt(current(AgentSettingKey.SUGGESTIONS_MAX));
+    }
+
     /** Valor vigente en base; si falta o alguien lo dejo invalido a mano, usa el del .env y avisa. */
     private String current(AgentSettingKey key) {
         try {

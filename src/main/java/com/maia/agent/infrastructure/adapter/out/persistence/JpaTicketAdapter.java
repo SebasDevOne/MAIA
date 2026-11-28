@@ -37,6 +37,12 @@ class JpaTicketAdapter implements TicketPort {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<AgentTicket> findByIdForUpdate(Long ticketId) {
+        return repository.lockById(ticketId).map(this::toDomain);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public void save(AgentTicket ticket) {
         TicketEntity entity = repository.findById(ticket.id())
                 .orElseThrow(() -> new IllegalStateException("El ticket " + ticket.id() + " no existe"));

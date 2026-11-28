@@ -13,6 +13,8 @@ interface AgentDecisionJpaRepository extends JpaRepository<AgentDecisionEntity, 
 
     List<AgentDecisionEntity> findByTicketIdOrderByCreatedAtAsc(Long ticketId);
 
+    boolean existsByTicketIdAndReviewStatus(Long ticketId, ReviewStatus reviewStatus);
+
     /** Solo actualiza si sigue PENDING: devuelve 0 si otra persona ya la reviso. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""

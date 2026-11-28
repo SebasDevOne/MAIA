@@ -40,7 +40,7 @@ class AgentSettingKeyTest {
 
     @Test
     void unknownKeyIsNotResolved() {
-        assertThat(AgentSettingKey.fromKey("SIMILARITY_MIN_SCORE")).isEmpty();
+        assertThat(AgentSettingKey.fromKey("NO_EXISTE")).isEmpty();
         assertThat(AgentSettingKey.fromKey("CONFIDENCE_THRESHOLD")).contains(AgentSettingKey.CONFIDENCE_THRESHOLD);
     }
 }

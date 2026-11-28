@@ -10,6 +10,11 @@ services:
       - "5432:5432"
     volumes:
       - maia-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maia -d maia"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   backend:
     build: .
@@ -21,7 +26,8 @@ services:
       MAIA_DB_URL: jdbc:postgresql://postgres:5432/maia
       MAIA_AGENT_LLM_BASE_URL: http://ia-service:8000
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   ia-service:
     build: ./ia-service

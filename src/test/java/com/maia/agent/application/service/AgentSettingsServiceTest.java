@@ -46,7 +46,7 @@ class AgentSettingsServiceTest {
 
     @Test
     void updateRejectsUnknownKeysAndInvalidValues() {
-        assertThatThrownBy(() -> service.update("SIMILARITY_MIN_SCORE", "0.2"))
+        assertThatThrownBy(() -> service.update("NO_EXISTE", "0.2"))
                 .isInstanceOf(UnknownAgentSettingException.class);
         assertThatThrownBy(() -> service.update("CONFIDENCE_THRESHOLD", "7"))
                 .isInstanceOf(InvalidAgentSettingException.class);
@@ -70,7 +70,7 @@ class AgentSettingsServiceTest {
         assertThat(service.list()).extracting(e -> e.key())
                 .containsExactly("CONFIDENCE_THRESHOLD", "ESCALATION_COOLDOWN_MINUTES",
                         "ESCALATION_SCAN_INTERVAL_MS", "TRIAGE_RECOVERY_AFTER_MINUTES",
-                        "TRIAGE_MAX_ATTEMPTS");
+                        "TRIAGE_MAX_ATTEMPTS", "SIMILARITY_MIN_SCORE", "SUGGESTIONS_MAX");
     }
 
     private static Map<AgentSettingKey, String> defaults(String threshold) {
@@ -80,6 +80,8 @@ class AgentSettingsServiceTest {
         defaults.put(AgentSettingKey.ESCALATION_SCAN_INTERVAL_MS, "60000");
         defaults.put(AgentSettingKey.TRIAGE_RECOVERY_AFTER_MINUTES, "5");
         defaults.put(AgentSettingKey.TRIAGE_MAX_ATTEMPTS, "4");
+        defaults.put(AgentSettingKey.SIMILARITY_MIN_SCORE, "0.01");
+        defaults.put(AgentSettingKey.SUGGESTIONS_MAX, "5");
         return defaults;
     }
 }

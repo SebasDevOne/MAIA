@@ -7,6 +7,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record BootstrapAdminProperties(String email, String password, String fullName) {
 
     public boolean isConfigured() {
-        return email != null && !email.isBlank() && password != null && !password.isBlank();
+        // La clave de ejemplo es publica: con ella no se crea ningun administrador
+        return email != null && !email.isBlank() && password != null && !password.isBlank()
+                && !password.startsWith("cambia-esta");
     }
 }

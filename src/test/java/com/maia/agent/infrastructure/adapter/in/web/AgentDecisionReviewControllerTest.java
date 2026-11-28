@@ -77,6 +77,15 @@ class AgentDecisionReviewControllerTest {
     }
 
     @Test
+    void reviewWithoutActionReturnsBadRequest() throws Exception {
+        mvc.perform(put("/api/agent/decisions/10/review")
+                        .with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void notFoundReturns404() throws Exception {
         willThrow(new DecisionNotFoundException(99L)).given(reviewUseCase).confirm(eq(99L), eq(1L));
 

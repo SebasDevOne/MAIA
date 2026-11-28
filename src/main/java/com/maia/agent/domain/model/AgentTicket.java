@@ -70,12 +70,18 @@ public class AgentTicket {
         this.requiresReview = false;
     }
 
-    public void applyReviewCorrection(Long newCategoryId, Long newPriorityId) {
-        this.categoryId = newCategoryId;
+    /**
+     * Aplica la categoria y la prioridad que fijo un humano. Si la categoria cambia, tambien cambia el nivel de
+     * soporte que exige el ticket. La marca de revision se quita aparte: pueden quedar otras decisiones pendientes.
+     */
+    public void applyReviewCorrection(Category category, Long newPriorityId) {
+        if (!category.id().equals(this.categoryId)) {
+            this.categoryId = category.id();
+            this.requiredSupportLevel = category.minSupportLevel();
+        }
         if (newPriorityId != null) {
             this.priorityId = newPriorityId;
         }
-        this.requiresReview = false;
     }
 
     public boolean canEscalateSupportLevel() {

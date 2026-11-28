@@ -1,8 +1,8 @@
 package com.maia.shared.web;
 
 import com.maia.shared.security.RegistrationController;
-import com.maia.shared.security.RegistrationService.DuplicateEmailException;
-import com.maia.ticket.application.TicketCreationService.InactiveRequesterException;
+import com.maia.shared.security.exception.DuplicateEmailException;
+import com.maia.ticket.application.exception.InactiveRequesterException;
 import com.maia.ticket.infrastructure.adapter.in.web.TicketController;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

@@ -1,6 +1,7 @@
 package com.maia.ticket.application;
 
 import com.maia.shared.event.TicketCreatedEvent;
+import com.maia.ticket.application.exception.InactiveRequesterException;
 import com.maia.ticket.application.port.out.TicketCreationPort;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -29,11 +30,5 @@ public class TicketCreationService {
     }
 
     public record CreatedTicket(long id, String code, String status, String title, String description) {
-    }
-
-    public static class InactiveRequesterException extends RuntimeException {
-        public InactiveRequesterException() {
-            super("El usuario no tiene un solicitante activo");
-        }
     }
 }

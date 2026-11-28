@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.maia.shared.event.TicketCreatedEvent;
 import com.maia.ticket.application.TicketCreationService.CreatedTicket;
-import com.maia.ticket.application.TicketCreationService.InactiveRequesterException;
+import com.maia.ticket.application.exception.InactiveRequesterException;
 import com.maia.ticket.application.port.out.TicketCreationPort;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;

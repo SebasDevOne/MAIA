@@ -15,4 +15,10 @@ public interface ReadAgentSettingsUseCase {
     Duration triageRecoveryAge();
 
     int triageMaxAttempts();
+
+    /** Puntaje minimo para que un articulo se sugiera (HU-13). */
+    BigDecimal suggestionMinScore();
+
+    /** Maximo de articulos que se sugieren por busqueda (HU-13). */
+    int suggestionsMax();
 }

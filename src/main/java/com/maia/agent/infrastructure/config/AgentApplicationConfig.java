@@ -77,16 +77,19 @@ public class AgentApplicationConfig {
     /** HU-11: revision humana de decisiones del agente con baja confianza. */
     @Bean
     AgentDecisionReviewService agentDecisionReviewService(DecisionQueryPort queryPort, DecisionReviewPort reviewPort,
-                                                          TicketPort ticketPort, UnitOfWorkPort unitOfWork,
+                                                          TicketPort ticketPort, ClassificationCatalogPort catalog,
+                                                          SlaPlanner slaPlanner, UnitOfWorkPort unitOfWork,
                                                           Clock clock) {
-        return new AgentDecisionReviewService(queryPort, reviewPort, ticketPort, unitOfWork, clock);
+        return new AgentDecisionReviewService(queryPort, reviewPort, ticketPort, catalog, slaPlanner, unitOfWork,
+                clock);
     }
 
     /** HU-13: sugerencia de soluciones historicas basadas en FTS. */
     @Bean
     SolutionSuggestionService solutionSuggestionService(TicketPort ticketPort, SolutionSearchPort searchPort,
-                                                        SuggestionPort suggestionPort, UnitOfWorkPort unitOfWork) {
-        return new SolutionSuggestionService(ticketPort, searchPort, suggestionPort, unitOfWork);
+                                                        SuggestionPort suggestionPort,
+                                                        ReadAgentSettingsUseCase settings, UnitOfWorkPort unitOfWork) {
+        return new SolutionSuggestionService(ticketPort, searchPort, suggestionPort, settings, unitOfWork);
     }
 
     @Bean

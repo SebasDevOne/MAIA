@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.maia.shared.config.ClockConfig;
-import com.maia.shared.security.RegistrationService.DuplicateEmailException;
+import com.maia.shared.security.exception.DuplicateEmailException;
 import com.maia.shared.web.ValidationErrorAdvice;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

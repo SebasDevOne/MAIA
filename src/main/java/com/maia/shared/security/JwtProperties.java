@@ -1,5 +1,6 @@
 package com.maia.shared.security;
 
+import jakarta.validation.constraints.AssertFalse;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -16,4 +17,10 @@ public record JwtProperties(
         String secret,
         @NotBlank String issuer,
         @NotNull Duration ttl) {
+
+    /** El valor de ejemplo es publico: con el cualquiera podria firmar tokens. */
+    @AssertFalse(message = "MAIA_JWT_SECRET sigue con el valor de ejemplo; genera uno propio")
+    public boolean isExampleSecret() {
+        return secret != null && secret.startsWith("cambia-esto");
+    }
 }

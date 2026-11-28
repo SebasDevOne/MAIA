@@ -24,6 +24,7 @@ public record AgentProperties(
         @DefaultValue("true") boolean schedulingEnabled,
         @Valid @NotNull @DefaultValue Escalation escalation,
         @Valid @NotNull @DefaultValue Triage triage,
+        @Valid @NotNull @DefaultValue Suggestions suggestions,
         @Valid @NotNull @DefaultValue Executor executor,
         @Valid @NotNull @DefaultValue Llm llm) {
 
@@ -39,6 +40,11 @@ public record AgentProperties(
             @NotBlank @DefaultValue("MEDIUM") String provisionalPriority,
             @Min(5000) @DefaultValue("120000") long recoveryIntervalMs,
             @Min(1) @Max(1000) @DefaultValue("50") int recoveryBatchSize) {
+    }
+
+    public record Suggestions(
+            @NotNull @DefaultValue("0.01") BigDecimal minScore,
+            @Min(1) @Max(20) @DefaultValue("5") int max) {
     }
 
     public record Executor(
@@ -84,6 +90,8 @@ public record AgentProperties(
         defaults.put(AgentSettingKey.ESCALATION_SCAN_INTERVAL_MS, String.valueOf(escalation.scanIntervalMs()));
         defaults.put(AgentSettingKey.TRIAGE_RECOVERY_AFTER_MINUTES, String.valueOf(triage.recoveryAfterMinutes()));
         defaults.put(AgentSettingKey.TRIAGE_MAX_ATTEMPTS, String.valueOf(triage.maxAttempts()));
+        defaults.put(AgentSettingKey.SIMILARITY_MIN_SCORE, suggestions.minScore().toPlainString());
+        defaults.put(AgentSettingKey.SUGGESTIONS_MAX, String.valueOf(suggestions.max()));
         return defaults;
     }
 }

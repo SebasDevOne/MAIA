@@ -1,7 +1,8 @@
 from fastapi.testclient import TestClient
 
 from app.application.triage_service import TriageApplicationService
-from app.domain.classifier_port import ClassifierPort, LlmUnavailableError
+from app.domain.classifier_port import ClassifierPort
+from app.domain.errors import LlmInvalidResponseError, LlmUnavailableError
 from app.domain.models import TriageRequest, TriageResult
 
 API_KEY = "test-key"
@@ -97,6 +98,13 @@ def test_llm_unavailable_503():
         "/v1/triage", json=VALID_BODY, headers={"X-Api-Key": API_KEY},
     )
     assert r.status_code == 503
+
+
+def test_llm_invalid_response_422():
+    r = _client(error=LlmInvalidResponseError("not json")).post(
+        "/v1/triage", json=VALID_BODY, headers={"X-Api-Key": API_KEY},
+    )
+    assert r.status_code == 422
 
 
 # --- Invalid LLM output → 200 with confidence 0.0 ---

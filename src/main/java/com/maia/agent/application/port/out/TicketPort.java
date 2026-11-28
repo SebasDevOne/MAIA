@@ -10,6 +10,12 @@ public interface TicketPort {
 
     Optional<AgentTicket> findById(Long ticketId);
 
+    /**
+     * Igual que findById, pero bloquea la fila hasta el fin de la transaccion. Sirve para que dos operaciones
+     * sobre el mismo ticket se ejecuten una despues de la otra.
+     */
+    Optional<AgentTicket> findByIdForUpdate(Long ticketId);
+
     /** Persiste los cambios; protegido por ticket.version (bloqueo optimista). */
     void save(AgentTicket ticket);
 

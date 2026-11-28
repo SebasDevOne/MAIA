@@ -4,6 +4,8 @@ import com.maia.agent.application.exception.SuggestionNotFoundException;
 import com.maia.agent.application.exception.TicketNotFoundException;
 import com.maia.agent.application.port.in.SolutionSuggestionUseCase;
 import com.maia.agent.application.port.in.SolutionSuggestionUseCase.SuggestionView;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -42,7 +44,7 @@ class SolutionSuggestionsController {
     }
 
     @PutMapping("/{id}/respond")
-    void respond(@PathVariable Long id, @RequestBody RespondRequest request) {
+    void respond(@PathVariable Long id, @Valid @RequestBody RespondRequest request) {
         suggestions.respond(id, request.accepted());
     }
 
@@ -56,5 +58,5 @@ class SolutionSuggestionsController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
     }
 
-    record RespondRequest(boolean accepted) {}
+    record RespondRequest(@NotNull Boolean accepted) {}
 }

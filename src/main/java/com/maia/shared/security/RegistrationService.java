@@ -1,5 +1,6 @@
 package com.maia.shared.security;
 
+import com.maia.shared.security.exception.DuplicateEmailException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -46,11 +47,5 @@ public class RegistrationService {
                 .param("customerId", customerId)
                 .update();
         return userId;
-    }
-
-    public static class DuplicateEmailException extends RuntimeException {
-        public DuplicateEmailException() {
-            super("El correo ya esta registrado");
-        }
     }
 }

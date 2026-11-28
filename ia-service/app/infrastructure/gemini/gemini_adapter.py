@@ -4,7 +4,8 @@ import google.generativeai as genai
 from google.api_core import exceptions as google_exc
 from pydantic import ValidationError
 
-from app.domain.classifier_port import ClassifierPort, LlmUnavailableError
+from app.domain.classifier_port import ClassifierPort
+from app.domain.errors import LlmInvalidResponseError, LlmUnavailableError
 from app.domain.models import TriageRequest, TriageResult
 
 GEMINI_TIMEOUT = 15
@@ -54,12 +55,12 @@ class GeminiAdapter(ClassifierPort):
         try:
             data = json.loads(response.text)
         except (json.JSONDecodeError, ValueError) as exc:
-            raise LlmUnavailableError(f"Gemini returned invalid JSON: {exc}") from exc
+            raise LlmInvalidResponseError(f"Gemini returned invalid JSON: {exc}") from exc
 
         try:
             return TriageResult(**data)
-        except ValidationError as exc:
-            raise LlmUnavailableError(
+        except (ValidationError, TypeError) as exc:
+            raise LlmInvalidResponseError(
                 f"Gemini response does not match schema: {exc}"
             ) from exc
 

@@ -1,5 +1,6 @@
 package com.maia.agent.infrastructure.adapter.in.web;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willDoNothing;
@@ -82,6 +83,16 @@ class SolutionSuggestionsControllerTest {
                                 {"accepted": true}
                                 """))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void respondWithoutAcceptedReturnsBadRequest() throws Exception {
+        mvc.perform(put("/api/agent/suggestions/10/respond")
+                        .with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(suggestions);
     }
 
     @Test

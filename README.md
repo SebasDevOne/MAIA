@@ -4,7 +4,7 @@ MAIA es una mesa de ayuda inteligente: clasifica, prioriza y asigna tickets de s
 
 ## 1. Cómo levantarlo
 
-Se necesita el JDK 21 y Docker. Primero se copia `.env.example` a `.env` y se ajustan los valores; el `.env` no se versiona porque lleva el secreto del JWT y las claves de la base.
+Se necesita el JDK 21 y Docker. Primero se copia `.env.example` a `.env` y se ajustan los valores; el `.env` no se versiona porque lleva el secreto del JWT y las claves de la base. `MAIA_JWT_SECRET` es obligatorio: con el valor vacío o de ejemplo la aplicación no arranca.
 
 ```bash
 docker compose up -d          # Postgres 16 local
@@ -104,6 +104,8 @@ PUT /api/agent/settings/CONFIDENCE_THRESHOLD   { "value": "0.85" }
 | `ESCALATION_SCAN_INTERVAL_MS` | `MAIA_AGENT_ESCALATION_SCAN_INTERVAL_MS=60000` | Espera entre barridos de tickets en riesgo. |
 | `TRIAGE_RECOVERY_AFTER_MINUTES` | `MAIA_AGENT_TRIAGE_RECOVERY_AFTER_MINUTES=5` | Minutos en NEW tras los cuales se reintenta el triage. También es la espera base entre reintentos con el servicio de IA caído. |
 | `TRIAGE_MAX_ATTEMPTS` | `MAIA_AGENT_TRIAGE_MAX_ATTEMPTS=4` | Intentos con el servicio de IA caído antes de pasar el ticket a revisión (de 1 a 10). |
+| `SIMILARITY_MIN_SCORE` | `MAIA_AGENT_SIMILARITY_MIN_SCORE=0.01` | Puntaje mínimo para sugerir un artículo (de 0 a 1). |
+| `SUGGESTIONS_MAX` | `MAIA_AGENT_SUGGESTIONS_MAX=5` | Máximo de artículos que se sugieren por búsqueda (de 1 a 20). |
 
 Guardarlos en la base y no en memoria tiene un costo pequeño, una lectura por ciclo, pero garantiza que todas las instancias usen el mismo valor. Cada clave valida su tipo y su rango, y el endpoint responde 400 si el valor no sirve.
 

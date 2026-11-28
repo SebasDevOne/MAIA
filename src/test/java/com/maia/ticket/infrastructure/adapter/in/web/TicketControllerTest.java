@@ -17,7 +17,7 @@ import com.maia.shared.security.SecurityConfig;
 import com.maia.shared.web.ValidationErrorAdvice;
 import com.maia.ticket.application.TicketCreationService;
 import com.maia.ticket.application.TicketCreationService.CreatedTicket;
-import com.maia.ticket.application.TicketCreationService.InactiveRequesterException;
+import com.maia.ticket.application.exception.InactiveRequesterException;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

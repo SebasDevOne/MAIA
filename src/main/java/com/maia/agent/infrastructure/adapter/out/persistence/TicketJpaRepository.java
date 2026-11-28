@@ -1,13 +1,21 @@
 package com.maia.agent.infrastructure.adapter.out.persistence;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 interface TicketJpaRepository extends JpaRepository<TicketEntity, Long> {
+
+    /** SELECT ... FOR UPDATE sobre la fila del ticket. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM TicketEntity t WHERE t.id = :id")
+    Optional<TicketEntity> lockById(@Param("id") Long id);
 
     /** Tickets en NEW que toca triar: los que nunca fallaron y son viejos, o los que ya cumplieron su espera. */
     @Query("""

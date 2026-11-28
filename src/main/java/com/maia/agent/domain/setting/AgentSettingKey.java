@@ -21,7 +21,11 @@ public enum AgentSettingKey {
             + "espera base entre reintentos cuando el servicio de IA no responde",
             true, BigDecimal.ONE, BigDecimal.valueOf(1_440)),
     TRIAGE_MAX_ATTEMPTS("Intentos con el servicio de IA caido antes de pasar el ticket a revision humana",
-            true, BigDecimal.ONE, BigDecimal.TEN);
+            true, BigDecimal.ONE, BigDecimal.TEN),
+    SIMILARITY_MIN_SCORE("Puntaje minimo de similitud para sugerir una solucion (HU-13)",
+            false, BigDecimal.ZERO, BigDecimal.ONE),
+    SUGGESTIONS_MAX("Maximo de sugerencias por ticket (HU-13)",
+            true, BigDecimal.ONE, BigDecimal.valueOf(20));
 
     private final String description;
     private final boolean integer;

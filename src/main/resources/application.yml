@@ -64,6 +64,9 @@ maia:
       recovery-batch-size: ${MAIA_AGENT_TRIAGE_RECOVERY_BATCH_SIZE:50}
       # Prioridad cuyo SLA se aplica mientras un ticket sin clasificar espera revision humana
       provisional-priority: ${MAIA_AGENT_TRIAGE_PROVISIONAL_PRIORITY:MEDIUM}
+    suggestions:
+      min-score: ${MAIA_AGENT_SIMILARITY_MIN_SCORE:0.01}
+      max: ${MAIA_AGENT_SUGGESTIONS_MAX:5}
     # --- Fijos (requieren reinicio) ---
     scheduling-enabled: ${MAIA_AGENT_SCHEDULING_ENABLED:true}
     executor:
