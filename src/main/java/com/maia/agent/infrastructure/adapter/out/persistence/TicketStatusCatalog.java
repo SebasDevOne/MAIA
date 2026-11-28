@@ -1,12 +1,8 @@
 package com.maia.agent.infrastructure.adapter.out.persistence;
 
 import com.maia.agent.domain.model.TicketStatus;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.Tuple;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -17,10 +13,13 @@ import org.springframework.stereotype.Component;
 @Component
 class TicketStatusCatalog {
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    private final TicketStatusJpaRepository repository;
 
     private volatile Snapshot snapshot;
+
+    TicketStatusCatalog(TicketStatusJpaRepository repository) {
+        this.repository = repository;
+    }
 
     Long idOf(TicketStatus status) {
         Long id = snapshot().idsByStatus().get(status);
@@ -53,16 +52,12 @@ class TicketStatusCatalog {
     }
 
     private Snapshot load() {
-        @SuppressWarnings("unchecked")
-        List<Tuple> rows = entityManager.createNativeQuery("SELECT id, name FROM ticket_status", Tuple.class)
-                .getResultList();
         Map<TicketStatus, Long> ids = new EnumMap<>(TicketStatus.class);
         Map<Long, TicketStatus> statuses = new HashMap<>();
-        for (Tuple row : rows) {
-            TicketStatus status = TicketStatus.valueOf(row.get("name", String.class));
-            Long id = ((Number) row.get("id")).longValue();
-            ids.put(status, id);
-            statuses.put(id, status);
+        for (TicketStatusEntity row : repository.findAll()) {
+            TicketStatus status = TicketStatus.valueOf(row.getName());
+            ids.put(status, row.getId());
+            statuses.put(row.getId(), status);
         }
         return new Snapshot(Map.copyOf(ids), Map.copyOf(statuses));
     }

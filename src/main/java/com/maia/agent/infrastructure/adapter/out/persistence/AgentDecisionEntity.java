@@ -16,7 +16,7 @@ import java.util.Map;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Solo las columnas que escribe el agente; los campos de revision los maneja el modulo de revision. */
+/** Decision del agente. Lo que decidio no se modifica; despues solo cambian los campos de revision. */
 @Entity
 @Table(name = "agent_decision")
 class AgentDecisionEntity {
@@ -39,7 +39,7 @@ class AgentDecisionEntity {
     private BigDecimal confidence;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "review_status", nullable = false, length = 20, updatable = false)
+    @Column(name = "review_status", nullable = false, length = 20)
     private ReviewStatus reviewStatus;
 
     @JdbcTypeCode(SqlTypes.JSON)
@@ -48,6 +48,17 @@ class AgentDecisionEntity {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    // Campos de la revision humana: nacen nulos y solo los escribe la consulta de revision
+    @Column(name = "reviewed_by", insertable = false)
+    private Long reviewedBy;
+
+    @Column(name = "reviewed_at", insertable = false)
+    private Instant reviewedAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "review_correction", insertable = false, columnDefinition = "jsonb")
+    private Map<String, Object> reviewCorrection;
 
     protected AgentDecisionEntity() {
     }

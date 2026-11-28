@@ -1,5 +1,6 @@
 package com.maia.agent.infrastructure.adapter.out.persistence;
 
+import org.springframework.data.domain.Limit;
 import com.maia.agent.application.port.out.TicketPort;
 import com.maia.agent.domain.model.AgentTicket;
 import com.maia.agent.domain.model.TicketStatus;
@@ -71,7 +72,8 @@ class JpaTicketAdapter implements TicketPort {
     @Override
     @Transactional(readOnly = true)
     public List<Long> findStaleNewTicketIds(Instant createdBefore, Instant now, int limit) {
-        return repository.findStaleNewTicketIds(statuses.idOf(TicketStatus.NEW), createdBefore, now, limit);
+        return repository.findStaleNewTicketIds(statuses.idOf(TicketStatus.NEW), createdBefore, now,
+                Limit.of(limit));
     }
 
     private AgentTicket toDomain(TicketEntity e) {

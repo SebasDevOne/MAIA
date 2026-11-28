@@ -30,6 +30,9 @@ class TicketEntity {
     @Column(name = "priority_id")
     private Long priorityId;
 
+    @Column(name = "requester_id", insertable = false, updatable = false)
+    private Long requesterId;
+
     @Column(name = "title", insertable = false, updatable = false)
     private String title;
 
