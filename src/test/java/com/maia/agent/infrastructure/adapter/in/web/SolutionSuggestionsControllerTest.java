@@ -1,5 +1,6 @@
 package com.maia.agent.infrastructure.adapter.in.web;
 
+import com.maia.shared.security.session.SessionStore;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -38,6 +39,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @EnableConfigurationProperties(JwtProperties.class)
 @ActiveProfiles("test")
 class SolutionSuggestionsControllerTest {
+
+    @MockitoBean
+    private SessionStore sessionStore;
 
     @Autowired
     private MockMvc mvc;

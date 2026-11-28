@@ -1,5 +1,6 @@
 package com.maia.ticket.infrastructure.adapter.in.web;
 
+import com.maia.shared.security.session.SessionStore;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
@@ -37,6 +38,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @EnableConfigurationProperties(JwtProperties.class)
 @ActiveProfiles("test")
 class TicketControllerTest {
+
+    @MockitoBean
+    private SessionStore sessionStore;
 
     @Autowired
     private MockMvc mvc;

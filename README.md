@@ -16,15 +16,27 @@ Las migraciones de Flyway están en `src/main/resources/db/migration` y Hibernat
 
 ## 2. Seguridad
 
-La seguridad base usa Spring Security con tokens JWT firmados con HS256 y sin sesión. Todo endpoint queda cerrado por defecto: si un compañero agrega un controlador y olvida declarar reglas, igual exige token. Son públicos `POST /api/auth/login`, `POST /api/auth/register` y `/actuator/health`, y `/api/agent/**` exige el rol ADMIN.
+La seguridad base usa Spring Security con tokens JWT firmados con HS256 y sin sesión. Todo endpoint queda cerrado por defecto: si un compañero agrega un controlador y olvida declarar reglas, igual exige token. Son públicos `POST /api/auth/login`, `register`, `refresh`, `logout` y `/actuator/health`; `/api/agent/**` y `/api/administration/**` exigen el rol ADMIN.
 
 El login valida contra `app_user` y `role`. Un usuario o un rol inactivo no puede entrar, y el mensaje de error es siempre el mismo ("Credenciales inválidas"), para no revelar si el correo existe. El primer administrador se puede crear desde el `.env` con `MAIA_BOOTSTRAP_ADMIN_*`; solo se inserta si ese correo no existe.
+
+### Sesiones
+
+El login entrega un token de acceso (15 minutos, `MAIA_JWT_TTL`) y un refresh token (7 días, `MAIA_JWT_REFRESH_TTL`). En la base solo se guarda el hash del refresh token.
+
+| Petición | Cuerpo | Resultado |
+|----------|--------|-----------|
+| `POST /api/auth/refresh` | `{"refreshToken": "..."}` | Un par de tokens nuevo. El refresh token anterior deja de servir. |
+| `POST /api/auth/logout` | `{"refreshToken": "..."}` | 204. Cierra esa sesión y sus tokens de acceso dejan de servir. |
+| `POST /api/auth/logout-all` | Sin cuerpo, con el token de acceso | 204. Cierra todas las sesiones del usuario. |
+
+`refresh` y `logout` se envían sin la cabecera `Authorization`. Si se reutiliza un refresh token ya usado, se cierra toda la sesión, porque significa que alguien más lo tiene. El cliente debe renovar de a una petición a la vez.
 
 El login también tiene un freno contra fuerza bruta. Después de 5 intentos fallidos con el mismo correo desde la misma IP, o de 50 fallidos desde una misma IP con cualquier correo, responde 429 con la cabecera `Retry-After` durante 15 minutos, incluso si la clave es correcta. Los dos límites cubren ataques distintos: el primero frena a quien prueba claves contra una cuenta, y el segundo a quien prueba muchos correos desde un mismo equipo. Lo dejé en memoria porque por ahora hay una sola instancia; con varias, cada una llevaría su propio conteo, así que lo movería a Redis o al API gateway.
 
 Las métricas de `/actuator/metrics` y `/actuator/prometheus` exigen el rol ADMIN, porque revelan volumen de trabajo y fallas internas.
 
-Si el módulo de usuarios necesita otro esquema (refresh tokens, OAuth), basta con reemplazar el paquete `com.maia.shared.security`, ya que el resto del código no depende de cómo se emite el token.
+Si el módulo de usuarios necesita otro esquema (por ejemplo, OAuth), basta con reemplazar el paquete `com.maia.shared.security`, ya que el resto del código no depende de cómo se emite el token.
 
 ### 2.1 Registro y creación de tickets
 

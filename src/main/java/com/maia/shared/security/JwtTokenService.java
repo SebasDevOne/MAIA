@@ -1,5 +1,6 @@
 package com.maia.shared.security;
 
+import java.util.UUID;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -16,6 +17,7 @@ public class JwtTokenService {
 
     static final String ROLES_CLAIM = "roles";
     static final String EMAIL_CLAIM = "email";
+    static final String SESSION_CLAIM = "sid";
 
     private final JwtEncoder encoder;
     private final JwtProperties properties;
@@ -27,7 +29,7 @@ public class JwtTokenService {
         this.clock = clock;
     }
 
-    public IssuedToken issue(MaiaUserPrincipal principal) {
+    public IssuedToken issue(MaiaUserPrincipal principal, UUID sessionId) {
         Instant now = clock.instant();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(properties.issuer())
@@ -35,6 +37,7 @@ public class JwtTokenService {
                 .expiresAt(now.plus(properties.ttl()))
                 .subject(String.valueOf(principal.getUserId()))
                 .claim(EMAIL_CLAIM, principal.getUsername())
+                .claim(SESSION_CLAIM, sessionId.toString())
                 .claim(ROLES_CLAIM, List.of(principal.getRoleName()))
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();

@@ -39,7 +39,8 @@ maia:
       # Minimo 32 caracteres. Obligatorio: la app no arranca sin el.
       secret: ${MAIA_JWT_SECRET:}
       issuer: maia-backend
-      ttl: ${MAIA_JWT_TTL:PT1H}
+      ttl: ${MAIA_JWT_TTL:PT15M}
+      refresh-ttl: ${MAIA_JWT_REFRESH_TTL:P7D}
     login-throttle:
       # Intentos fallidos permitidos por ventana: por cuenta (correo + IP) y por IP
       max-failures-per-account: ${MAIA_LOGIN_MAX_FAILURES_PER_ACCOUNT:5}

@@ -1,5 +1,6 @@
 package com.maia.shared.security;
 
+import com.maia.shared.security.session.SessionService;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.BDDMockito.willThrow;
@@ -29,7 +30,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = AuthController.class)
-@Import({SecurityConfig.class, JwtTokenService.class, ClockConfig.class, LoginThrottle.class})
+@Import({SecurityConfig.class, JwtTokenService.class, ClockConfig.class, LoginThrottle.class,
+        SessionService.class, InMemorySessionStore.class})
 @EnableConfigurationProperties({JwtProperties.class, LoginThrottleProperties.class})
 @ActiveProfiles("test")
 class SecurityConfigTest {
@@ -42,6 +44,8 @@ class SecurityConfigTest {
     private ObjectMapper objectMapper;
     @MockitoBean
     private UserDetailsService userDetailsService;
+    @MockitoBean
+    private UserAccounts userAccounts;
 
     @BeforeEach
     void setUp() {

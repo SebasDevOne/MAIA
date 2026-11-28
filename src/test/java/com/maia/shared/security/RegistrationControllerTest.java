@@ -1,5 +1,6 @@
 package com.maia.shared.security;
 
+import com.maia.shared.security.session.SessionStore;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -26,6 +27,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @EnableConfigurationProperties({JwtProperties.class, LoginThrottleProperties.class})
 @ActiveProfiles("test")
 class RegistrationControllerTest {
+
+    @MockitoBean
+    private SessionStore sessionStore;
 
     @Autowired
     private MockMvc mvc;

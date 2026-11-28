@@ -1,5 +1,6 @@
 package com.maia.shared.security;
 
+import com.maia.shared.security.session.SessionStore;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
@@ -53,6 +54,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
+                        // Se autorizan con el refresh token del cuerpo, aunque el de acceso ya haya vencido
+                        .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/agent/**", "/api/administration/**").hasRole("ADMIN")
@@ -85,13 +88,13 @@ public class SecurityConfig {
 
     @Bean
     JwtDecoder jwtDecoder(SecretKey jwtSigningKey, JwtProperties properties,
-                          UserDetailsService userDetailsService) {
+                          UserDetailsService userDetailsService, SessionStore sessions) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSigningKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(properties.issuer()),
-                new ActiveUserValidator(userDetailsService)));
+                new ActiveUserValidator(userDetailsService, sessions)));
         return decoder;
     }
 

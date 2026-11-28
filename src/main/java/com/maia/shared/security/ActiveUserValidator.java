@@ -1,5 +1,7 @@
 package com.maia.shared.security;
 
+import com.maia.shared.security.session.SessionStore;
+import java.util.UUID;
 import java.util.List;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -11,7 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 /**
  * La firma solo prueba que el token lo emitio MAIA. En cada peticion se comprueba ademas que el usuario siga
- * existiendo, activo y con el mismo rol, para que desactivarlo tenga efecto inmediato.
+ * existiendo, activo y con el mismo rol, y que la sesion no se haya cerrado.
  */
 class ActiveUserValidator implements OAuth2TokenValidator<Jwt> {
 
@@ -20,14 +22,18 @@ class ActiveUserValidator implements OAuth2TokenValidator<Jwt> {
 
     private final UserDetailsService users;
 
-    ActiveUserValidator(UserDetailsService users) {
+    private final SessionStore sessions;
+
+    ActiveUserValidator(UserDetailsService users, SessionStore sessions) {
         this.users = users;
+        this.sessions = sessions;
     }
 
     @Override
     public OAuth2TokenValidatorResult validate(Jwt jwt) {
         String email = jwt.getClaimAsString(JwtTokenService.EMAIL_CLAIM);
-        if (email == null) {
+        String sessionId = jwt.getClaimAsString(JwtTokenService.SESSION_CLAIM);
+        if (email == null || sessionId == null || !sessions.isActive(UUID.fromString(sessionId))) {
             return OAuth2TokenValidatorResult.failure(NOT_ALLOWED);
         }
         try {

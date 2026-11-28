@@ -58,7 +58,7 @@ public abstract class AbstractAgentIT {
         jdbc.execute("""
                 TRUNCATE ticket_triage_retry, ticket_status_history, ticket_assignment, agent_decision, ticket_sla, ticket_comment,
                          solution_suggestion, notification, ticket, technician_skill, technician, requester,
-                         device, solution_article, app_user, customer, category
+                         device, refresh_token, solution_article, app_user, customer, category
                 RESTART IDENTITY CASCADE
                 """);
         restoreCatalogs();

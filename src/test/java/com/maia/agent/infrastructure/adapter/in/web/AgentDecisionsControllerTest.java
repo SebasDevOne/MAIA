@@ -1,5 +1,6 @@
 package com.maia.agent.infrastructure.adapter.in.web;
 
+import com.maia.shared.security.session.SessionStore;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,6 +33,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @EnableConfigurationProperties(JwtProperties.class)
 @ActiveProfiles("test")
 class AgentDecisionsControllerTest {
+
+    @MockitoBean
+    private SessionStore sessionStore;
 
     @Autowired
     private MockMvc mvc;

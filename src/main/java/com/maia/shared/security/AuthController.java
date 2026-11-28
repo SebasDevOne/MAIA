@@ -1,5 +1,11 @@
 package com.maia.shared.security;
 
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.maia.shared.security.session.TokenResponse;
+import com.maia.shared.security.session.SessionService;
+import com.maia.shared.security.session.RefreshTokenRequest;
+import com.maia.shared.security.exception.InvalidRefreshTokenException;
 import com.maia.shared.security.exception.LoginThrottledException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -21,24 +27,24 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Inicio de sesion: cambia correo y clave por un token de acceso. */
+/** Inicio, renovacion y cierre de sesion. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
-    private final JwtTokenService tokenService;
+    private final SessionService sessions;
     private final LoginThrottle throttle;
 
-    public AuthController(AuthenticationManager authenticationManager, JwtTokenService tokenService,
+    public AuthController(AuthenticationManager authenticationManager, SessionService sessions,
                           LoginThrottle throttle) {
         this.authenticationManager = authenticationManager;
-        this.tokenService = tokenService;
+        this.sessions = sessions;
         this.throttle = throttle;
     }
 
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+    public TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         // IP de la conexion. Detras de un proxy, habilitar server.forward-headers-strategy para usar la del cliente
         String clientIp = httpRequest.getRemoteAddr();
         throttle.checkAllowed(request.email(), clientIp);
@@ -51,8 +57,32 @@ public class AuthController {
             throw ex;
         }
         throttle.recordSuccess(request.email(), clientIp);
-        JwtTokenService.IssuedToken token = tokenService.issue((MaiaUserPrincipal) authentication.getPrincipal());
-        return new LoginResponse(token.value(), "Bearer", token.expiresInSeconds());
+        return sessions.open((MaiaUserPrincipal) authentication.getPrincipal());
+    }
+
+    @PostMapping("/refresh")
+    public TokenResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return sessions.refresh(request.refreshToken());
+    }
+
+    /** Cierra esta sesion: dejan de servir su refresh token y sus tokens de acceso. */
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@Valid @RequestBody RefreshTokenRequest request) {
+        sessions.close(request.refreshToken());
+    }
+
+    /** Cierra todas las sesiones del usuario autenticado, en todos sus dispositivos. */
+    @PostMapping("/logout-all")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logoutAll(@AuthenticationPrincipal Jwt jwt) {
+        sessions.closeAll(Long.parseLong(jwt.getSubject()));
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    ProblemDetail onInvalidRefreshToken(InvalidRefreshTokenException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
     @ExceptionHandler(AuthenticationException.class)
@@ -75,8 +105,5 @@ public class AuthController {
     public record LoginRequest(
             @NotBlank @Email @Size(max = 150) String email,
             @NotBlank @Size(max = 128) String password) {
-    }
-
-    public record LoginResponse(String accessToken, String tokenType, long expiresIn) {
     }
 }

@@ -18,7 +18,7 @@ Las peticiones se ejecutan de arriba hacia abajo; cada una guarda los tokens e I
 | Carpeta | Qué se explica |
 |---------|----------------|
 | 0. Preparación | El sistema está arriba. Ejecutarla siempre primero. |
-| 1. Autenticación | Registro, login con JWT, validaciones y rechazo sin token. |
+| 1. Autenticación | Registro, login con JWT, validaciones, renovación y cierre de sesión. |
 | 2. Administración | Tipos de cliente, categorías, técnicos y reglas de SLA. |
 | 3. Tickets | El cliente crea un ticket y el agente lo procesa solo. |
 | 4. Agente | Cómo decidió: puntaje, prioridad, técnico y justificación. |

@@ -1,5 +1,6 @@
 package com.maia.shared.security;
 
+import org.springframework.boot.context.properties.bind.DefaultValue;
 import jakarta.validation.constraints.AssertFalse;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -16,7 +17,8 @@ public record JwtProperties(
         @Size(min = 32, message = "MAIA_JWT_SECRET debe tener al menos 32 caracteres")
         String secret,
         @NotBlank String issuer,
-        @NotNull Duration ttl) {
+        @NotNull Duration ttl,
+        @NotNull @DefaultValue("P7D") Duration refreshTtl) {
 
     /** El valor de ejemplo es publico: con el cualquiera podria firmar tokens. */
     @AssertFalse(message = "MAIA_JWT_SECRET sigue con el valor de ejemplo; genera uno propio")
