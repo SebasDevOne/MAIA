@@ -66,6 +66,18 @@ public class AgentTicket {
         this.requiresReview = true;
     }
 
+    public void clearReviewFlag() {
+        this.requiresReview = false;
+    }
+
+    public void applyReviewCorrection(Long newCategoryId, Long newPriorityId) {
+        this.categoryId = newCategoryId;
+        if (newPriorityId != null) {
+            this.priorityId = newPriorityId;
+        }
+        this.requiresReview = false;
+    }
+
     public boolean canEscalateSupportLevel() {
         return requiredSupportLevel < MAX_SUPPORT_LEVEL;
     }

@@ -1,6 +1,9 @@
 package com.maia.agent.infrastructure.config;
 
+import com.maia.agent.application.port.in.ReadAgentDecisionsUseCase;
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
+import com.maia.agent.application.port.in.ReviewAgentDecisionUseCase;
+import com.maia.agent.application.port.in.SolutionSuggestionUseCase;
 import com.maia.agent.application.port.in.TriageTicketUseCase;
 import com.maia.agent.application.port.out.AgentMetricsPort;
 import com.maia.agent.application.port.out.AgentSettingsPort;
@@ -9,6 +12,10 @@ import com.maia.agent.application.port.out.AtRiskTicketPort;
 import com.maia.agent.application.port.out.ClassificationCatalogPort;
 import com.maia.agent.application.port.out.CustomerFactorPort;
 import com.maia.agent.application.port.out.DecisionLogPort;
+import com.maia.agent.application.port.out.DecisionQueryPort;
+import com.maia.agent.application.port.out.DecisionReviewPort;
+import com.maia.agent.application.port.out.SolutionSearchPort;
+import com.maia.agent.application.port.out.SuggestionPort;
 import com.maia.agent.application.port.out.LlmClientPort;
 import com.maia.agent.application.port.out.LlmClientPort.LlmUnavailableException;
 import com.maia.agent.application.port.out.RevisionPolicyPort;
@@ -21,6 +28,9 @@ import com.maia.agent.application.port.out.TicketSlaPort;
 import com.maia.agent.application.port.out.TriageRetryPort;
 import com.maia.agent.application.port.out.UnitOfWorkPort;
 import com.maia.agent.application.service.AgentSettingsService;
+import com.maia.agent.application.service.AgentDecisionQueryService;
+import com.maia.agent.application.service.AgentDecisionReviewService;
+import com.maia.agent.application.service.SolutionSuggestionService;
 import com.maia.agent.application.service.AgentStatusChanger;
 import com.maia.agent.application.service.AutoAssignmentService;
 import com.maia.agent.application.service.EscalationService;
@@ -57,6 +67,26 @@ public class AgentApplicationConfig {
     @Bean
     AgentSettingsService agentSettingsService(AgentSettingsPort settingsPort, AgentProperties properties) {
         return new AgentSettingsService(settingsPort, properties.settingDefaults());
+    }
+
+    @Bean
+    AgentDecisionQueryService agentDecisionQueryService(DecisionQueryPort queryPort) {
+        return new AgentDecisionQueryService(queryPort);
+    }
+
+    /** HU-11: revision humana de decisiones del agente con baja confianza. */
+    @Bean
+    AgentDecisionReviewService agentDecisionReviewService(DecisionQueryPort queryPort, DecisionReviewPort reviewPort,
+                                                          TicketPort ticketPort, UnitOfWorkPort unitOfWork,
+                                                          Clock clock) {
+        return new AgentDecisionReviewService(queryPort, reviewPort, ticketPort, unitOfWork, clock);
+    }
+
+    /** HU-13: sugerencia de soluciones historicas basadas en FTS. */
+    @Bean
+    SolutionSuggestionService solutionSuggestionService(TicketPort ticketPort, SolutionSearchPort searchPort,
+                                                        SuggestionPort suggestionPort, UnitOfWorkPort unitOfWork) {
+        return new SolutionSuggestionService(ticketPort, searchPort, suggestionPort, unitOfWork);
     }
 
     @Bean

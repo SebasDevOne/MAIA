@@ -7,3 +7,8 @@ target/
 .DS_Store
 # Carpeta local con los scripts de commit (no se versiona)
 Github/
+Artefacto_Constitucion_y_Definicion_Proyecto MAIA (1).pdf
+Claude outputs/
+Epicas-MAIA.pdf
+demo.ps1
+demo_reset.sql

@@ -66,4 +66,32 @@ class AgentDecisionEntity {
     Long getId() {
         return id;
     }
+
+    Long getTicketId() {
+        return ticketId;
+    }
+
+    DecisionType getType() {
+        return type;
+    }
+
+    String getJustification() {
+        return justification;
+    }
+
+    BigDecimal getConfidence() {
+        return confidence;
+    }
+
+    ReviewStatus getReviewStatus() {
+        return reviewStatus;
+    }
+
+    Map<String, Object> getPayload() {
+        return payload;
+    }
+
+    Instant getCreatedAt() {
+        return createdAt;
+    }
 }
