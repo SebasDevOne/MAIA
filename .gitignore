@@ -12,3 +12,6 @@ Claude outputs/
 Epicas-MAIA.pdf
 demo.ps1
 demo_reset.sql
+# Entorno virtual de Python
+.venv/
+venv/

@@ -1,16 +1,26 @@
 # MAIA backend
 
-MAIA es una mesa de ayuda inteligente: clasifica, prioriza y asigna tickets de soporte y vigila que se cumplan los SLA. Este repositorio es el backend en Java 21 y Spring Boot 3.4, con PostgreSQL 16 y Flyway. Lo construimos entre cuatro personas, y cada quien tiene su módulo; este documento describe la base común y el módulo del agente, que es el que yo implementé.
+MAIA es una mesa de ayuda inteligente: clasifica, prioriza y asigna tickets de soporte y vigila que se cumplan los SLA. Este repositorio es el backend en Java 21 y Spring Boot 3.4, con PostgreSQL 16 y Flyway. Lo construimos entre cuatro personas, y cada quien tiene su módulo; este documento describe cómo levantarlo, la base común y, con más detalle, el módulo del agente, que es el que yo implementé.
+
+| Documento | Contenido |
+|-----------|-----------|
+| [Arquitectura](docs/diagramas/arquitectura.md) | Componentes, arquitectura hexagonal y recorrido de un ticket |
+| [Modelo de datos](docs/diagramas/modelo-datos.md) | Diagramas entidad-relación por módulo |
+| [Demostración con Postman](docs/postman/README.md) | Colección y orden de las peticiones |
+| [Verificación de la base](docs/db/README.md) | Integridad, restricciones y persistencia |
+| [Servicio de IA](ia-service/README.md) | Configuración y API del clasificador en Python |
 
 ## 1. Cómo levantarlo
 
 Se necesita el JDK 21 y Docker. Primero se copia `.env.example` a `.env` y se ajustan los valores; el `.env` no se versiona porque lleva el secreto del JWT y las claves de la base. `MAIA_JWT_SECRET` es obligatorio: con el valor vacío o de ejemplo la aplicación no arranca.
 
 ```bash
-docker compose up -d          # Postgres 16 local
+docker compose up -d postgres # solo PostgreSQL 16
 ./mvnw spring-boot:run        # la aplicación lee el .env de la raíz
 ./mvnw verify                 # pruebas unitarias + integración (Testcontainers, requiere Docker)
 ```
+
+Así el agente trabaja con un clasificador simulado, salvo que se defina `MAIA_AGENT_LLM_BASE_URL`. Para levantar todo en contenedores (base, backend y servicio de IA) se usa `docker compose up -d --build`, que además necesita `ia-service/.env` (ver su [README](ia-service/README.md)).
 
 Las migraciones de Flyway están en `src/main/resources/db/migration` y Hibernate arranca en modo `validate`. Por lo cual, si alguien cambia una entidad sin su migración, la aplicación no levanta, y prefiero que falle al arrancar a que falle en producción con un dato a medias.
 
@@ -18,7 +28,7 @@ Las migraciones de Flyway están en `src/main/resources/db/migration` y Hibernat
 
 La seguridad base usa Spring Security con tokens JWT firmados con HS256 y sin sesión. Todo endpoint queda cerrado por defecto: si un compañero agrega un controlador y olvida declarar reglas, igual exige token. Son públicos `POST /api/auth/login`, `register`, `refresh`, `logout` y `/actuator/health`; `/api/agent/**` y `/api/administration/**` exigen el rol ADMIN.
 
-El login valida contra `app_user` y `role`. Un usuario o un rol inactivo no puede entrar, y el mensaje de error es siempre el mismo ("Credenciales inválidas"), para no revelar si el correo existe. El primer administrador se puede crear desde el `.env` con `MAIA_BOOTSTRAP_ADMIN_*`; solo se inserta si ese correo no existe.
+El login valida contra `user_account` y `role`. Un usuario o un rol inactivo no puede entrar, y el mensaje de error es siempre el mismo ("Credenciales inválidas"), para no revelar si el correo existe. El primer administrador se puede crear desde el `.env` con `MAIA_BOOTSTRAP_ADMIN_*`; solo se inserta si ese correo no existe.
 
 ### Sesiones
 
@@ -44,6 +54,27 @@ Si el módulo de usuarios necesita otro esquema (por ejemplo, OAuth), basta con 
 
 `POST /api/tickets` requiere un JWT de CUSTOMER y recibe `title` y `description`. Tras quitar espacios al principio y al final, el título debe tener entre 5 y 120 caracteres y la descripción entre 10 y 5000. Los errores de validación devuelven 400 con un mapa `errors` de campo a lista de mensajes. El ticket se guarda inicialmente en NEW; su historial y `TicketCreatedEvent` se registran en la misma transacción. El agente puede cambiar el estado después del commit, incluso antes de que el cliente consulte el ticket.
 
+### 2.2 Consulta de tickets propios
+
+`GET /api/tickets/mine` devuelve los tickets activos de quien hace la petición (HU-05). El usuario sale del token y no de un parámetro, por lo cual nadie puede pedir los de otra persona. Acepta `status`, `page` y `size` (20 por defecto, máximo 100).
+
+### 2.3 Administración
+
+Todo cuelga de `/api/administration` y exige el rol ADMIN. Aquí se configuran los datos con los que trabaja el agente (HU-06 y HU-23). El borrado es lógico (HU-07), es decir, el registro se marca inactivo y la historia se conserva.
+
+| Recurso | Operaciones | Reglas principales |
+|---------|-------------|--------------------|
+| `categories` | Consultar, crear, editar, desactivar | Nombre único. No se desactiva si hay tickets abiertos que la usan. |
+| `customer-types` | Consultar, crear, editar, desactivar | Factor de prioridad hasta 1.50. No se desactiva con clientes activos. |
+| `customers` | Consultar, crear, editar, desactivar | Identificación única. No se desactiva con tickets abiertos. |
+| `technicians` | Consultar, crear, editar, desactivar | Contraseña de 8 a 72 caracteres con letra y número. No se desactiva con tickets asignados. |
+| `technicians/{id}/skills` | Consultar, asignar, quitar | Una especialidad por categoría, con nivel de 1 a 5. |
+| `sla-rules` | Consultar, crear, editar | Una por prioridad. No se eliminan, porque sus tickets quedarían sin SLA. |
+
+### 2.4 Monitor de SLA
+
+El módulo `com.maia.sla` revisa cada minuto los tickets activos que no están resueltos ni cerrados (HU-14). Marca un ticket en riesgo cuando el tiempo de resolución consumido llega al umbral de alerta de su prioridad (70 % por defecto) y lo marca incumplido cuando se pasa el plazo de respuesta o el de resolución. La marca de riesgo la apaga el agente cuando actúa.
+
 ## 3. Módulo del agente (`com.maia.agent`)
 
 El módulo sigue arquitectura hexagonal. El paquete `domain` contiene las reglas puras (cálculo del puntaje, elección de técnico, política de escalamiento), `application` contiene los casos de uso y los puertos, e `infrastructure` contiene los adaptadores (JPA, REST, listeners, schedulers) y el ensamblado. La capa de aplicación es Java puro, sin anotaciones de Spring, por lo cual se prueba con dobles sin levantar el contexto.
@@ -52,11 +83,11 @@ El módulo sigue arquitectura hexagonal. El paquete `domain` contiene las reglas
 
 | HU | Qué hace el agente |
 |----|--------------------|
-| HU-24 | Toma el `priority_factor` del tipo de cliente del solicitante. Si el cliente no tiene tipo, usa 1.00, y el factor aplicado queda escrito en la justificación. |
+| HU-24 | Toma el `customer_type_priority_factor` del tipo de cliente del solicitante. Si el cliente no tiene tipo, usa 1.00, y el factor aplicado queda escrito en la justificación. |
 | HU-10 | Clasifica el ticket nuevo con el LLM, calcula `urgencia × impacto × factor`, asigna la prioridad por rango `[min, max)` y crea el `ticket_sla`. Con baja confianza o una respuesta inválida, el ticket va a revisión humana; si el servicio de IA no responde, se reintenta (sección 3.3). |
 | HU-12 | Asigna al técnico elegible con menor carga; en empate gana el de mayor skill y luego el de menor id. Bloquea la fila del técnico para no pasarse de su capacidad. |
 | HU-15 | Revisa los tickets en riesgo: escala de nivel si se consumió el umbral del SLA o reasigna a otro técnico, respetando un tiempo de enfriamiento. |
-| HU-16 | Al llegar a `max_auto_reassignments`, o si no hay técnico elegible, se detiene y entrega el ticket a un humano (HANDOFF). |
+| HU-16 | Al llegar a `sla_policy_max_auto_reassignments`, o si no hay técnico elegible, se detiene y entrega el ticket a un humano (HANDOFF). |
 
 ### Asignación manual después de la revisión
 
@@ -89,7 +120,7 @@ Un ticket que llega a revisión sin clasificar recibe además un SLA provisional
 |----------|-----------------|--------|
 | `TicketCreatedEvent(ticketId)` en `com.maia.shared.event` | Módulo de tickets (HU-04). Debe publicarlo dentro de la transacción que crea el ticket. | El agente lo escucha después del commit. |
 | `TicketPriorityChangedEvent(ticketId)` | Quien cambie `ticket.priority_id` fuera del agente (por ejemplo, un supervisor). | El agente recalcula el SLA. |
-| `ticket_sla.at_risk` | Módulo de SLA (HU-14). | El agente solo lo lee y lo limpia después de actuar. |
+| `ticket_sla.ticket_sla_at_risk` | Módulo de SLA (HU-14). | El agente solo lo lee y lo limpia después de actuar. |
 | Servicio de IA (`LlmClientPort`) | Tomás, en Python, vía REST. | Cliente REST listo. Mientras no haya URL se usa un stub con resultado fijo. |
 
 El servicio de IA debe exponer `POST {MAIA_AGENT_LLM_BASE_URL}/v1/triage`. Si se define `MAIA_AGENT_LLM_API_KEY`, el backend la envía en la cabecera `X-Api-Key`.
@@ -155,12 +186,14 @@ Revisé las migraciones propuestas contra las HU y ajusté lo siguiente. Todo es
 
 Dejé tres columnas que podrían parecer redundantes, porque cada una tiene una razón. `ticket.priority_id` no siempre coincide con el rango de `priority_score`, ya que un supervisor puede cambiar la prioridad a mano. `auto_reassignment_count` cuenta solo las reasignaciones del agente, que no se distinguen de las manuales en `ticket_assignment`. `requires_review` es la marca que saca al ticket de los barridos y la usa también el módulo de revisión.
 
+Los puntos anteriores usan los nombres que tenían las columnas en V1 a V5. V6 renombró la tabla `app_user` a `user_account` y puso a cada columna propia el nombre de su tabla (`user_id`, `ticket_title`, `sla_policy_response_minutes`), para que cada dato se identifique por sí solo. Las llaves foráneas que ya nombraban su destino (`role_id`, `ticket_id`) se conservan. V6 solo renombra, por lo cual no se pierden datos, y el JSON de la API no cambió.
+
 ## 5. Decisiones que conviene revisar en equipo
 
 Un cambio de asignación que no cambia el estado (por ejemplo, de ASSIGNED a ASSIGNED) no escribe historial de estado, porque la tabla registra cambios de estado. La trazabilidad de ese movimiento queda en `agent_decision` y en `ticket_assignment`.
 
 El barrido de riesgo solo toma tickets en un estado desde el cual el agente puede llegar a ASSIGNED o ESCALATED según `ticket_status_transition`. Un ticket RESOLVED no es final, pero tampoco tiene sentido reasignarlo, por lo cual queda por fuera. Si a pesar de eso el catálogo no permite una transición, el agente lo registra como error y hace HANDOFF, en lugar de reintentar en cada ciclo.
 
-El escalamiento depende de HU-14: el agente solo actúa sobre los tickets que ese módulo marca con `at_risk`. Mientras HU-14 no esté lista, para probar o hacer la demo se puede usar `docs/demo/marcar-ticket-en-riesgo.sql`, que marca un ticket a mano y opcionalmente adelanta su vencimiento. Ese script es solo para ambientes locales.
+El escalamiento depende de HU-14: el agente solo actúa sobre los tickets que el monitor de SLA marca con `ticket_sla_at_risk` (sección 2.4). Como los plazos reales son de horas, para probar o hacer la demo sin esperar se puede usar `docs/demo/marcar-ticket-en-riesgo.sql`, que marca un ticket a mano y opcionalmente adelanta su vencimiento. Ese script es solo para ambientes locales.
 
 Por último, con varias instancias de la aplicación cada una ejecutaría su propio barrido. El código ya es seguro ante eso, porque usa bloqueo optimista del ticket y bloqueo de fila del técnico, aunque se repetiría trabajo. Si llegamos a desplegar más de una instancia, yo agregaría ShedLock para que solo una ejecute cada barrido, y movería el freno del login a Redis por la misma razón.
