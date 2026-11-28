@@ -73,9 +73,12 @@ class SecurityConfigTest {
 
     @Test
     void loginWithWrongPasswordOrUnknownUserOrInactiveUserReturns401() throws Exception {
-        mvc.perform(login("admin@maia.local", "otra")).andExpect(status().isUnauthorized());
-        mvc.perform(login("nadie@maia.local", "secreta")).andExpect(status().isUnauthorized());
-        mvc.perform(login("inactivo@maia.local", "secreta")).andExpect(status().isUnauthorized());
+        mvc.perform(login("admin@maia.local", "otra")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Credenciales invalidas"));
+        mvc.perform(login("nadie@maia.local", "secreta")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Credenciales invalidas"));
+        mvc.perform(login("inactivo@maia.local", "secreta")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Credenciales invalidas"));
     }
 
     @Test
