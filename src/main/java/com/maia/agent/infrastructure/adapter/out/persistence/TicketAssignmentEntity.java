@@ -11,7 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/** Asignacion del agente: decision_id siempre presente, assigned_by (asignacion manual) no se mapea. */
+/** Asignacion de un ticket: la firma una decision del agente o la persona que la hizo, nunca ambas. */
 @Entity
 @Table(name = "ticket_assignment")
 class TicketAssignmentEntity {
@@ -29,6 +29,9 @@ class TicketAssignmentEntity {
     @Column(name = "decision_id", insertable = true, updatable = false)
     private Long decisionId;
 
+    @Column(name = "assigned_by", updatable = false)
+    private Long assignedBy;
+
     @Column(name = "assigned_at", nullable = false, updatable = false)
     private Instant assignedAt;
 
@@ -42,11 +45,21 @@ class TicketAssignmentEntity {
     protected TicketAssignmentEntity() {
     }
 
-    TicketAssignmentEntity(Long ticketId, Long technicianId, Long decisionId, Instant assignedAt) {
+    private TicketAssignmentEntity(Long ticketId, Long technicianId, Long decisionId, Long assignedBy,
+                                   Instant assignedAt) {
         this.ticketId = ticketId;
         this.technicianId = technicianId;
         this.decisionId = decisionId;
+        this.assignedBy = assignedBy;
         this.assignedAt = assignedAt;
+    }
+
+    static TicketAssignmentEntity byAgent(Long ticketId, Long technicianId, Long decisionId, Instant assignedAt) {
+        return new TicketAssignmentEntity(ticketId, technicianId, decisionId, null, assignedAt);
+    }
+
+    static TicketAssignmentEntity byUser(Long ticketId, Long technicianId, Long assignedBy, Instant assignedAt) {
+        return new TicketAssignmentEntity(ticketId, technicianId, null, assignedBy, assignedAt);
     }
 
     void close(Instant endedAt, AssignmentEndReason reason) {

@@ -84,6 +84,11 @@ public class AgentTicket {
         }
     }
 
+    /** Sin categoria y prioridad no se puede asignar ni calcular su SLA. */
+    public boolean isClassified() {
+        return categoryId != null && priorityId != null;
+    }
+
     public boolean canEscalateSupportLevel() {
         return requiredSupportLevel < MAX_SUPPORT_LEVEL;
     }

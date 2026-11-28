@@ -58,6 +58,12 @@ El módulo sigue arquitectura hexagonal. El paquete `domain` contiene las reglas
 | HU-15 | Revisa los tickets en riesgo: escala de nivel si se consumió el umbral del SLA o reasigna a otro técnico, respetando un tiempo de enfriamiento. |
 | HU-16 | Al llegar a `max_auto_reassignments`, o si no hay técnico elegible, se detiene y entrega el ticket a un humano (HANDOFF). |
 
+### Asignación manual después de la revisión
+
+Al confirmar o corregir una decisión, el ticket sigue en `IN_TRIAGE`. Un administrador lo asigna con `POST /api/agent/tickets/{ticketId}/assignment` y el cuerpo `{"technicianId": 5}`. Responde 204, el ticket pasa a `ASSIGNED` y el historial guarda quién lo hizo.
+
+El ticket debe estar activo, sin revisiones pendientes y con categoría y prioridad; el técnico, activo, disponible y con cupo. No se exige la especialidad ni el nivel, porque es una decisión humana. Un ticket sin clasificar no se puede confirmar: hay que corregirlo enviando categoría y prioridad.
+
 ### 3.2 Por qué el triage se hace en dos fases
 
 Llamar al LLM puede tardar varios segundos. Si esa llamada ocurriera dentro de la transacción, cada ticket nuevo tendría una conexión de la base ocupada mientras espera la respuesta, y con varios tickets a la vez el pool de conexiones se agota. Por esta razón el triage primero lee el ticket y llama al LLM sin transacción abierta. Después abre una transacción corta, verifica otra vez que el ticket siga en NEW y registra junto todo lo demás: la decisión, el cambio de estado, el SLA y la asignación.

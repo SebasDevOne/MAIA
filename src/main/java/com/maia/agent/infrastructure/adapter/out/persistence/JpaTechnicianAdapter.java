@@ -1,5 +1,6 @@
 package com.maia.agent.infrastructure.adapter.out.persistence;
 
+import com.maia.agent.domain.model.TechnicianWorkload;
 import com.maia.agent.application.port.out.TechnicianPort;
 import com.maia.agent.domain.model.TechnicianCandidate;
 import java.util.List;
@@ -34,6 +35,17 @@ class JpaTechnicianAdapter implements TechnicianPort {
         // Con la fila bloqueada, la carga leida ya incluye cualquier asignacion confirmada por otra transaccion
         return repository.findEligibleById(technicianId, categoryId, (short) minSupportLevel)
                 .map(JpaTechnicianAdapter::toCandidate);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<TechnicianWorkload> lockWorkload(long technicianId) {
+        if (repository.lockById(technicianId).isEmpty()) {
+            return Optional.empty();
+        }
+        return repository.findWorkload(technicianId)
+                .map(row -> new TechnicianWorkload(row.active(), row.available(), row.currentLoad().intValue(),
+                        row.maxCapacity()));
     }
 
     private static TechnicianCandidate toCandidate(TechnicianLoadRow row) {

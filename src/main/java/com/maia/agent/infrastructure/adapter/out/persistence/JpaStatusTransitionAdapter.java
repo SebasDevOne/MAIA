@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 class JpaStatusTransitionAdapter implements StatusTransitionPort {
 
     private static final String AGENT_ACTOR = "AGENT";
+    private static final String ADMIN_ACTOR = "ADMIN";
 
     private final TicketStatusTransitionJpaRepository repository;
     private final TicketStatusCatalog statuses;
@@ -22,7 +23,16 @@ class JpaStatusTransitionAdapter implements StatusTransitionPort {
     @Override
     @Transactional(readOnly = true)
     public boolean isAllowedForAgent(TicketStatus from, TicketStatus to) {
-        return repository.existsById(
-                new TicketStatusTransitionId(statuses.idOf(from), statuses.idOf(to), AGENT_ACTOR));
+        return isAllowed(from, to, AGENT_ACTOR);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isAllowedForAdmin(TicketStatus from, TicketStatus to) {
+        return isAllowed(from, to, ADMIN_ACTOR);
+    }
+
+    private boolean isAllowed(TicketStatus from, TicketStatus to, String actor) {
+        return repository.existsById(new TicketStatusTransitionId(statuses.idOf(from), statuses.idOf(to), actor));
     }
 }

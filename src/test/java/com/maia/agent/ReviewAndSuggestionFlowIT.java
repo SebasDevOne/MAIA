@@ -30,8 +30,18 @@ class ReviewAndSuggestionFlowIT extends AbstractAgentIT {
     private long ticketInReview(Instant createdAt) {
         long ticket = data.newTicket(data.requester(data.customer("C" + System.nanoTime(), null)),
                 "Falla de la vpn", createdAt);
-        jdbc.update("UPDATE ticket SET requires_review = true WHERE id = ?", ticket);
+        jdbc.update("""
+                UPDATE ticket SET requires_review = true,
+                       category_id = COALESCE((SELECT min(id) FROM category), category_id),
+                       priority_id = (SELECT id FROM priority WHERE name = 'MEDIUM')
+                WHERE id = ?
+                """, ticket);
         return ticket;
+    }
+
+    private long classifiedTicketInReview() {
+        data.category("Base" + System.nanoTime(), 1);
+        return ticketInReview(Instant.now());
     }
 
     private long pendingDecision(long ticketId) {
@@ -87,7 +97,7 @@ class ReviewAndSuggestionFlowIT extends AbstractAgentIT {
 
     @Test
     void ticketStaysInReviewWhileAnotherDecisionIsPending() {
-        long ticket = ticketInReview(Instant.now());
+        long ticket = classifiedTicketInReview();
         long first = pendingDecision(ticket);
         long second = pendingDecision(ticket);
 
@@ -101,7 +111,7 @@ class ReviewAndSuggestionFlowIT extends AbstractAgentIT {
     @Test
     void simultaneousReviewsOfTheSameDecisionApplyOnlyOne() {
         for (int round = 0; round < 5; round++) {
-            long ticket = ticketInReview(Instant.now());
+            long ticket = classifiedTicketInReview();
             long decision = pendingDecision(ticket);
             long reviewer = reviewer();
             List<CompletableFuture<Void>> attempts = new ArrayList<>();

@@ -1,5 +1,6 @@
 package com.maia.agent.infrastructure.config;
 
+import com.maia.agent.application.service.ManualAssignmentService;
 import com.maia.agent.application.exception.LlmUnavailableException;
 import com.maia.agent.application.port.in.ReadAgentDecisionsUseCase;
 import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
@@ -160,6 +161,14 @@ public class AgentApplicationConfig {
                                                 DecisionLogPort decisionLog, AgentStatusChanger statusChanger,
                                                 Clock clock) {
         return new AutoAssignmentService(allocator, assignments, decisionLog, statusChanger, clock);
+    }
+
+    @Bean
+    ManualAssignmentService manualAssignmentService(TicketPort tickets, TechnicianPort technicians,
+                                                    AssignmentPort assignments, StatusTransitionPort transitions,
+                                                    StatusHistoryPort history, UnitOfWorkPort unitOfWork,
+                                                    Clock clock) {
+        return new ManualAssignmentService(tickets, technicians, assignments, transitions, history, unitOfWork, clock);
     }
 
     @Bean

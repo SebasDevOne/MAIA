@@ -1,5 +1,6 @@
 package com.maia.agent.application.port.out;
 
+import com.maia.agent.domain.model.TechnicianWorkload;
 import com.maia.agent.domain.model.TechnicianCandidate;
 import java.util.List;
 import java.util.Optional;
@@ -14,4 +15,10 @@ public interface TechnicianPort {
      * elegibilidad y su carga. Asi dos asignaciones simultaneas no pasan su capacidad.
      */
     Optional<TechnicianCandidate> lockAndReload(long technicianId, Long categoryId, int minSupportLevel);
+
+    /**
+     * Bloquea la fila del tecnico y devuelve su situacion, cumpla o no los filtros de elegibilidad.
+     * Vacio si no es un tecnico.
+     */
+    Optional<TechnicianWorkload> lockWorkload(long technicianId);
 }

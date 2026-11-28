@@ -44,6 +44,10 @@ public class AgentDecisionReviewService implements ReviewAgentDecisionUseCase {
     public void confirm(Long decisionId, Long reviewerId) {
         unitOfWork.inTransaction(() -> {
             AgentTicket ticket = lockTicketOf(decisionId);
+            if (!ticket.isClassified()) {
+                throw new InvalidReviewException(
+                        "El ticket no tiene clasificacion que confirmar: usa CORRECTED con categoryId y priorityId");
+            }
             markReviewed(decisionId, ReviewStatus.CONFIRMED, reviewerId, null);
             releaseIfNothingPending(ticket);
             ticketPort.save(ticket);
@@ -57,6 +61,9 @@ public class AgentDecisionReviewService implements ReviewAgentDecisionUseCase {
             AgentTicket ticket = lockTicketOf(decisionId);
             Category category = activeCategory(categoryId);
             requireExistingPriority(priorityId);
+            if (priorityId == null && ticket.priorityId() == null) {
+                throw new InvalidReviewException("El ticket no tiene prioridad: envia priorityId");
+            }
 
             Map<String, Object> correction = new LinkedHashMap<>();
             correction.put("categoryId", categoryId);

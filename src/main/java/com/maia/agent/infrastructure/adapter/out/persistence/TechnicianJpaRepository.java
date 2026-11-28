@@ -43,6 +43,23 @@ interface TechnicianJpaRepository extends JpaRepository<TechnicianEntity, Long> 
                                                  @Param("categoryId") Long categoryId,
                                                  @Param("minLevel") short minLevel);
 
+    @Query("""
+            SELECT new com.maia.agent.infrastructure.adapter.out.persistence.TechnicianWorkloadRow(
+                       u.active, t.available,
+                       (SELECT count(a.id)
+                          FROM TicketAssignmentEntity a
+                          JOIN TicketEntity tk ON tk.id = a.ticketId
+                          JOIN TicketStatusEntity st ON st.id = tk.statusId
+                         WHERE a.technicianId = t.userId
+                           AND a.endedAt IS NULL
+                           AND st.finalStatus = false),
+                       t.maxCapacity)
+              FROM TechnicianEntity t
+              JOIN AppUserEntity u ON u.id = t.userId
+             WHERE t.userId = :technicianId
+            """)
+    Optional<TechnicianWorkloadRow> findWorkload(@Param("technicianId") Long technicianId);
+
     /** SELECT ... FOR UPDATE sobre la fila del tecnico. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM TechnicianEntity t WHERE t.userId = :id")

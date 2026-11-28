@@ -28,8 +28,23 @@ class JpaStatusHistoryAdapter implements StatusHistoryPort {
     public void record(Long ticketId, TicketStatus from, TicketStatus to, Long decisionId, String reason) {
         // Sin autor no hay historial: el agente siempre firma con la decision que causo el cambio
         Objects.requireNonNull(decisionId, "decisionId");
-        String safeReason = reason == null || reason.length() <= MAX_REASON ? reason : reason.substring(0, MAX_REASON);
-        repository.save(new TicketStatusHistoryEntity(ticketId, from == null ? null : statuses.idOf(from),
-                statuses.idOf(to), decisionId, safeReason, clock.instant()));
+        repository.save(TicketStatusHistoryEntity.byAgent(ticketId, idOrNull(from), statuses.idOf(to), decisionId,
+                truncate(reason), clock.instant()));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordByUser(Long ticketId, TicketStatus from, TicketStatus to, Long userId, String reason) {
+        Objects.requireNonNull(userId, "userId");
+        repository.save(TicketStatusHistoryEntity.byUser(ticketId, idOrNull(from), statuses.idOf(to), userId,
+                truncate(reason), clock.instant()));
+    }
+
+    private Long idOrNull(TicketStatus status) {
+        return status == null ? null : statuses.idOf(status);
+    }
+
+    private static String truncate(String reason) {
+        return reason == null || reason.length() <= MAX_REASON ? reason : reason.substring(0, MAX_REASON);
     }
 }

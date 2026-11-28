@@ -30,7 +30,13 @@ class JpaAssignmentAdapter implements AssignmentPort {
     public void create(Long ticketId, long technicianId, Long decisionId, Instant assignedAt) {
         Objects.requireNonNull(decisionId, "decisionId");
         // saveAndFlush: el indice unico de asignacion vigente falla aqui y no al confirmar
-        repository.saveAndFlush(new TicketAssignmentEntity(ticketId, technicianId, decisionId, assignedAt));
+        repository.saveAndFlush(TicketAssignmentEntity.byAgent(ticketId, technicianId, decisionId, assignedAt));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void createManual(Long ticketId, long technicianId, long assignedBy, Instant assignedAt) {
+        repository.saveAndFlush(TicketAssignmentEntity.byUser(ticketId, technicianId, assignedBy, assignedAt));
     }
 
     @Override

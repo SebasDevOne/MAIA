@@ -8,7 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/** Fila de historial escrita por el agente: changed_by siempre nulo y decision_id siempre presente. */
+/** Fila de historial. Tiene un solo autor: changed_by (persona) o decision_id (agente). */
 @Entity
 @Table(name = "ticket_status_history")
 class TicketStatusHistoryEntity {
@@ -26,7 +26,10 @@ class TicketStatusHistoryEntity {
     @Column(name = "new_status_id", nullable = false, updatable = false)
     private Long newStatusId;
 
-    @Column(name = "decision_id", nullable = false, updatable = false)
+    @Column(name = "changed_by", updatable = false)
+    private Long changedBy;
+
+    @Column(name = "decision_id", updatable = false)
     private Long decisionId;
 
     @Column(name = "reason", length = 250, updatable = false)
@@ -38,13 +41,24 @@ class TicketStatusHistoryEntity {
     protected TicketStatusHistoryEntity() {
     }
 
-    TicketStatusHistoryEntity(Long ticketId, Long oldStatusId, Long newStatusId, Long decisionId, String reason,
-                              Instant createdAt) {
+    private TicketStatusHistoryEntity(Long ticketId, Long oldStatusId, Long newStatusId, Long changedBy,
+                                      Long decisionId, String reason, Instant createdAt) {
         this.ticketId = ticketId;
         this.oldStatusId = oldStatusId;
         this.newStatusId = newStatusId;
+        this.changedBy = changedBy;
         this.decisionId = decisionId;
         this.reason = reason;
         this.createdAt = createdAt;
+    }
+
+    static TicketStatusHistoryEntity byAgent(Long ticketId, Long oldStatusId, Long newStatusId, Long decisionId,
+                                             String reason, Instant createdAt) {
+        return new TicketStatusHistoryEntity(ticketId, oldStatusId, newStatusId, null, decisionId, reason, createdAt);
+    }
+
+    static TicketStatusHistoryEntity byUser(Long ticketId, Long oldStatusId, Long newStatusId, Long userId,
+                                            String reason, Instant createdAt) {
+        return new TicketStatusHistoryEntity(ticketId, oldStatusId, newStatusId, userId, null, reason, createdAt);
     }
 }
