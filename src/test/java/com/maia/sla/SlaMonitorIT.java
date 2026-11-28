@@ -48,6 +48,9 @@ class SlaMonitorIT extends AbstractAgentIT {
     @Test
     void marksAtRiskOnlyAfterThePolicyThreshold() {
         long ticket = ticketWithSla("ASSIGNED", "HIGH");
+        // Respondido a tiempo: asi solo se evalua el plazo de resolucion
+        jdbc.update("UPDATE ticket_sla SET first_response_at = ? WHERE ticket_id = ?",
+                Timestamp.from(t0.plus(Duration.ofMinutes(10))), ticket);
 
         clock.set(t0.plus(Duration.ofMinutes(300))); // 62.5 % < 70 %
         evaluateSla.evaluate();

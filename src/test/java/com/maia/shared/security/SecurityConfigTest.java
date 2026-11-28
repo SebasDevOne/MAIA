@@ -111,6 +111,22 @@ class SecurityConfigTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void tokenStopsWorkingWhenTheUserIsDeactivatedOrChangesRole() throws Exception {
+        String token = tokenFor("admin@maia.local");
+        // 404: pasa la seguridad; en este slice no hay controlador del agente
+        mvc.perform(get("/api/agent/settings").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
+
+        givenUser(1L, "admin@maia.local", "secreta", "ADMIN", false);
+        mvc.perform(get("/api/agent/settings").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+
+        givenUser(1L, "admin@maia.local", "secreta", "CUSTOMER", true);
+        mvc.perform(get("/api/agent/settings").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+    }
+
     private String tokenFor(String email) throws Exception {
         String body = mvc.perform(login(email, "secreta")).andReturn().getResponse().getContentAsString();
         JsonNode json = objectMapper.readTree(body);

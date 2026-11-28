@@ -1,5 +1,7 @@
 package com.maia.shared.security;
 
+import java.util.Map;
+import java.util.Comparator;
 import com.maia.shared.security.exception.LoginThrottledException;
 import java.time.Clock;
 import java.time.Duration;
@@ -77,8 +79,14 @@ public class LoginThrottle {
         }
         windows.entrySet().removeIf(e -> e.getValue().expired(now, properties.window()));
         if (windows.size() >= properties.maxTrackedKeys()) {
-            log.warn("Freno de login lleno ({} claves vigentes); se reinicia el registro", windows.size());
-            windows.clear();
+            // Se olvida la decima parte con menos fallos: borrar todo permitiria desbloquearse llenando el registro
+            log.warn("Freno de login lleno ({} claves vigentes); se descartan las menos activas", windows.size());
+            windows.entrySet().stream()
+                    .map(e -> Map.entry(e.getKey(), e.getValue()))
+                    .sorted(Comparator.comparingInt((Map.Entry<String, Window> e) -> e.getValue().failures())
+                            .thenComparing(e -> e.getValue().start()))
+                    .limit(Math.max(1, properties.maxTrackedKeys() / 10))
+                    .forEach(e -> windows.remove(e.getKey()));
         }
     }
 

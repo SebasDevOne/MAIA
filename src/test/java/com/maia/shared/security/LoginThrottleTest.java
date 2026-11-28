@@ -60,6 +60,18 @@ class LoginThrottleTest {
         assertThatCode(() -> throttle.checkAllowed("ana@maia.local", IP)).doesNotThrowAnyException();
     }
 
+    @Test
+    void fillingTheRegistryDoesNotUnblockAnAccount() {
+        failTimes("ana@maia.local", IP, 3);
+
+        for (int i = 0; i < 300; i++) {
+            throttle.recordFailure("relleno" + i + "@maia.local", "10.1." + (i / 200) + "." + (i % 200));
+        }
+
+        assertThatThrownBy(() -> throttle.checkAllowed("ana@maia.local", IP))
+                .isInstanceOf(LoginThrottledException.class);
+    }
+
     private void failTimes(String email, String ip, int times) {
         for (int i = 0; i < times; i++) {
             throttle.recordFailure(email, ip);

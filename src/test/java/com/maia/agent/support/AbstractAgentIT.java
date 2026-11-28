@@ -61,11 +61,29 @@ public abstract class AbstractAgentIT {
                          device, solution_article, app_user, customer, category
                 RESTART IDENTITY CASCADE
                 """);
+        restoreCatalogs();
         String keys = String.join(",", Arrays.stream(AgentSettingKey.values()).map(k -> "'" + k.name() + "'").toList());
         jdbc.update("DELETE FROM agent_setting WHERE setting_key IN (" + keys + ")");
         settings.initializeDefaults();
         llm.reset();
         clock.reset();
+    }
+
+    /** Las pruebas de administracion cambian estos catalogos: se devuelven a los valores de V2. */
+    private void restoreCatalogs() {
+        jdbc.update("DELETE FROM sla_policy");
+        jdbc.update("""
+                INSERT INTO sla_policy (priority_id, response_minutes, resolution_minutes)
+                SELECT p.id, v.response, v.resolution
+                FROM (VALUES ('CRITICAL', 15, 240), ('HIGH', 60, 480), ('MEDIUM', 240, 1440), ('LOW', 480, 4320))
+                     AS v(name, response, resolution)
+                JOIN priority p ON p.name = v.name
+                """);
+        jdbc.update("DELETE FROM customer_type WHERE name NOT IN ('STANDARD', 'PREMIUM', 'CRITICAL')");
+        jdbc.update("""
+                UPDATE customer_type SET active = TRUE, priority_factor =
+                    CASE name WHEN 'PREMIUM' THEN 1.25 WHEN 'CRITICAL' THEN 1.50 ELSE 1.00 END
+                """);
     }
 
     /** Publica el evento dentro de una transaccion, como lo hara el modulo de tickets (AFTER_COMMIT). */

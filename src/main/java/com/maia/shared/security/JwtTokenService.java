@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 public class JwtTokenService {
 
     static final String ROLES_CLAIM = "roles";
+    static final String EMAIL_CLAIM = "email";
 
     private final JwtEncoder encoder;
     private final JwtProperties properties;
@@ -33,7 +34,7 @@ public class JwtTokenService {
                 .issuedAt(now)
                 .expiresAt(now.plus(properties.ttl()))
                 .subject(String.valueOf(principal.getUserId()))
-                .claim("email", principal.getUsername())
+                .claim(EMAIL_CLAIM, principal.getUsername())
                 .claim(ROLES_CLAIM, List.of(principal.getRoleName()))
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();

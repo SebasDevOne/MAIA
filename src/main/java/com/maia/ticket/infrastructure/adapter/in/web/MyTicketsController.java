@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/tickets/mine")
-class MyTicketsController {
+public class MyTicketsController {
 
     private final ListMyTicketsUseCase myTickets;
 

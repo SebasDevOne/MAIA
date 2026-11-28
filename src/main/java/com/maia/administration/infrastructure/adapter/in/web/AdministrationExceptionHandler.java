@@ -1,5 +1,6 @@
 package com.maia.administration.infrastructure.adapter.in.web;
 
+import com.maia.ticket.infrastructure.adapter.in.web.MyTicketsController;
 import com.maia.administration.application.exception.ConflictException;
 import com.maia.administration.application.exception.ResourceNotFoundException;
 import java.util.LinkedHashMap;
@@ -20,7 +21,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
  * (404, 409, 400) en lugar de un 500 generico. Esta acotado a esos paquetes para no cambiar lo que ya responden
  * los modulos de los demas (agente y autenticacion tienen sus propios manejadores).
  */
-@RestControllerAdvice(basePackages = {"com.maia.administration", "com.maia.sla", "com.maia.ticket"})
+@RestControllerAdvice(basePackages = {"com.maia.administration", "com.maia.sla"},
+        assignableTypes = MyTicketsController.class)
 class AdministrationExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(AdministrationExceptionHandler.class);
