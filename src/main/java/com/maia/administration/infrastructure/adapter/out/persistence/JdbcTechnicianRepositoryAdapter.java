@@ -17,6 +17,7 @@ class JdbcTechnicianRepositoryAdapter implements TechnicianRepositoryPort {
             SELECT u.user_id, u.user_full_name, u.user_email, u.user_phone, t.technician_support_level, t.technician_max_capacity, t.technician_available, u.user_active
             FROM technician t
             JOIN user_account u ON u.user_id = t.user_id
+            JOIN role r ON r.role_id = u.role_id AND r.role_name = 'TECHNICIAN'
             """;
 
     private static final RowMapper<Technician> MAPPER = (rs, rowNum) -> new Technician(

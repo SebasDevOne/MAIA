@@ -12,8 +12,8 @@ historial AS (        -- cada cambio de estado junto al anterior
 verificaciones (n, area, regla, problemas) AS (
 
     -- ===== Estructura =====
-    SELECT 1, 'Estructura', 'Las 6 migraciones de Flyway se aplicaron sin errores',
-           abs(6 - count(*) FILTER (WHERE success AND version IS NOT NULL))
+    SELECT 1, 'Estructura', 'Las 7 migraciones de Flyway se aplicaron sin errores',
+           abs(7 - count(*) FILTER (WHERE success AND version IS NOT NULL))
            + count(*) FILTER (WHERE NOT success)
     FROM flyway_schema_history
     UNION ALL

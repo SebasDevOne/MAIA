@@ -6,6 +6,7 @@ import com.maia.agent.application.port.in.ReadAgentSettingsUseCase;
 import com.maia.agent.application.port.in.SolutionSuggestionUseCase;
 import com.maia.agent.application.port.out.SolutionSearchPort;
 import com.maia.agent.application.port.out.SolutionSearchPort.ArticleMatch;
+import com.maia.agent.application.port.out.SolutionSearchPort.TicketMatch;
 import com.maia.agent.application.port.out.SuggestionPort;
 import com.maia.agent.application.port.out.TicketPort;
 import com.maia.agent.application.port.out.UnitOfWorkPort;
@@ -48,6 +49,12 @@ public class SolutionSuggestionService implements SolutionSuggestionUseCase {
             for (ArticleMatch match : matches) {
                 if (match.score().compareTo(minScore) >= 0) {
                     suggestionPort.saveArticleSuggestion(ticketId, match.articleId(), match.score());
+                }
+            }
+            for (TicketMatch match : searchPort.searchResolvedTickets(queryText, ticket.categoryId(), ticketId,
+                    settings.suggestionsMax())) {
+                if (match.score().compareTo(minScore) >= 0) {
+                    suggestionPort.saveTicketSuggestion(ticketId, match.ticketId(), match.score());
                 }
             }
             return suggestionPort.findByTicket(ticketId);

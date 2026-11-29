@@ -1,8 +1,10 @@
 package com.maia.ticket.infrastructure.adapter.in.web;
 
+import com.maia.shared.web.Paged;
 import com.maia.ticket.application.port.in.ListMyTicketsUseCase;
 import com.maia.ticket.domain.model.MyTicket;
 import java.util.List;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,10 +27,12 @@ public class MyTicketsController {
     }
 
     @GetMapping
-    List<MyTicket> list(@AuthenticationPrincipal Jwt jwt,
+    ResponseEntity<List<MyTicket>> list(@AuthenticationPrincipal Jwt jwt,
                         @RequestParam(required = false) String status,
                         @RequestParam(defaultValue = "0") int page,
                         @RequestParam(defaultValue = "20") int size) {
-        return myTickets.list(Long.valueOf(jwt.getSubject()), status, page, size);
+        Long requesterId = Long.valueOf(jwt.getSubject());
+        List<MyTicket> items = myTickets.list(requesterId, status, page, size);
+        return new Paged<>(items, myTickets.count(requesterId, status)).toResponse();
     }
 }

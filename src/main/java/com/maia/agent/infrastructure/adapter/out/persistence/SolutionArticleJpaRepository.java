@@ -26,4 +26,27 @@ interface SolutionArticleJpaRepository extends JpaRepository<SolutionArticleEnti
             """, nativeQuery = true)
     List<ArticleMatchRow> search(@Param("tsquery") String tsquery, @Param("categoryId") Long categoryId,
                                  @Param("maxResults") int maxResults);
+
+    /** HU-13: tickets de la misma categoria (si ya la hay) que se resolvieron y cuyo texto se parece. */
+    @Query(value = """
+            SELECT t.ticket_id AS id,
+                   t.ticket_title AS title,
+                   left(t.ticket_solution, 200) AS snippet,
+                   CAST(ts_rank(to_tsvector('spanish', t.ticket_title || ' ' || t.ticket_description),
+                                to_tsquery('spanish', :tsquery)) AS numeric) AS score
+              FROM ticket t
+              JOIN ticket_status s ON s.ticket_status_id = t.status_id
+             WHERE t.ticket_active
+               AND t.ticket_id <> :excludedId
+               AND t.ticket_solution IS NOT NULL
+               AND s.ticket_status_name IN ('RESOLVED', 'CLOSED')
+               AND (CAST(:categoryId AS bigint) IS NULL OR t.category_id = :categoryId)
+               AND to_tsvector('spanish', t.ticket_title || ' ' || t.ticket_description) @@ to_tsquery('spanish', :tsquery)
+             ORDER BY score DESC
+             LIMIT :maxResults
+            """, nativeQuery = true)
+    List<ArticleMatchRow> searchResolvedTickets(@Param("tsquery") String tsquery,
+                                                @Param("categoryId") Long categoryId,
+                                                @Param("excludedId") Long excludedId,
+                                                @Param("maxResults") int maxResults);
 }

@@ -7,7 +7,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Busqueda full-text sobre solution_article usando el indice GIN existente. */
+/** Busqueda full-text sobre solution_article y ticket usando los indices GIN existentes. */
 @Component
 class JpaSolutionSearchAdapter implements SolutionSearchPort {
 
@@ -26,6 +26,19 @@ class JpaSolutionSearchAdapter implements SolutionSearchPort {
         }
         return repository.search(tsquery, categoryId, limit).stream()
                 .map(row -> new ArticleMatch(row.getId(), row.getTitle(), row.getSnippet(), row.getScore()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TicketMatch> searchResolvedTickets(String queryText, Long categoryId, Long excludedTicketId,
+                                                   int limit) {
+        String tsquery = toOrQuery(queryText);
+        if (tsquery.isEmpty()) {
+            return List.of();
+        }
+        return repository.searchResolvedTickets(tsquery, categoryId, excludedTicketId, limit).stream()
+                .map(row -> new TicketMatch(row.getId(), row.getScore()))
                 .toList();
     }
 

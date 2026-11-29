@@ -1,6 +1,8 @@
 package com.maia.agent.application.exception;
 
-public class DecisionNotFoundException extends RuntimeException {
+import com.maia.shared.error.NotFoundException;
+
+public class DecisionNotFoundException extends NotFoundException {
 
     public DecisionNotFoundException(Long id) {
         super("Decision " + id + " no encontrada");

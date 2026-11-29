@@ -1,6 +1,8 @@
 package com.maia.agent.application.exception;
 
-public class TicketNotFoundException extends RuntimeException {
+import com.maia.shared.error.NotFoundException;
+
+public class TicketNotFoundException extends NotFoundException {
 
     public TicketNotFoundException(Long id) {
         super("Ticket " + id + " no encontrado");

@@ -18,6 +18,13 @@ import com.maia.administration.application.service.ManageCustomersService;
 import com.maia.administration.application.service.ManageSlaRulesService;
 import com.maia.administration.application.service.ManageTechnicianSkillsService;
 import com.maia.administration.application.service.ManageTechniciansService;
+import com.maia.administration.application.port.out.ArchiveRepositoryPort;
+import com.maia.administration.application.port.out.ArticleRepositoryPort;
+import com.maia.administration.application.port.out.UserRepositoryPort;
+import com.maia.administration.application.service.ManageArticlesService;
+import com.maia.administration.application.service.ManageUsersService;
+import com.maia.administration.application.service.ReactivationService;
+import com.maia.shared.security.session.SessionStore;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -59,5 +66,22 @@ public class AdministrationApplicationConfig {
                                                                        TechnicianRepositoryPort technicians,
                                                                        CategoryRepositoryPort categories) {
         return new ManageTechnicianSkillsService(skills, technicians, categories);
+    }
+
+    @Bean
+    public ManageArticlesService manageArticlesService(ArticleRepositoryPort articles,
+                                                       CategoryRepositoryPort categories) {
+        return new ManageArticlesService(articles, categories);
+    }
+
+    @Bean
+    public ReactivationService reactivationService(ArchiveRepositoryPort archive) {
+        return new ReactivationService(archive);
+    }
+
+    @Bean
+    public ManageUsersService manageUsersService(UserRepositoryPort users, CustomerRepositoryPort customers,
+                                                 SessionStore sessions, PasswordEncoder passwordEncoder) {
+        return new ManageUsersService(users, customers, sessions, passwordEncoder::encode);
     }
 }

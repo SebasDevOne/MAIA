@@ -44,4 +44,16 @@ class JdbcMyTicketsQueryAdapter implements MyTicketsQueryPort {
                 rs.getObject("ticket_updated_at", OffsetDateTime.class).toInstant()),
                 requesterId, statusOrNull, statusOrNull, limit, offset);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countActiveByRequester(Long requesterId, String statusOrNull) {
+        return jdbc.queryForObject("""
+                SELECT count(*)
+                FROM ticket t
+                JOIN ticket_status s ON s.ticket_status_id = t.status_id
+                WHERE t.requester_id = ? AND t.ticket_active
+                  AND (?::varchar IS NULL OR s.ticket_status_name = ?::varchar)
+                """, Long.class, requesterId, statusOrNull, statusOrNull);
+    }
 }

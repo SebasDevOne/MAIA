@@ -1,15 +1,12 @@
 package com.maia.agent.infrastructure.adapter.in.web;
 
 import com.maia.agent.application.exception.ConcurrentUpdateException;
-import com.maia.agent.application.exception.DecisionNotFoundException;
-import com.maia.agent.application.exception.DecisionNotPendingException;
 import com.maia.agent.application.exception.InvalidReviewException;
 import com.maia.agent.application.port.in.ReviewAgentDecisionUseCase;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -47,25 +44,10 @@ class AgentDecisionReviewController {
         }
     }
 
-    @ExceptionHandler(DecisionNotFoundException.class)
-    ResponseEntity<Map<String, String>> handleNotFound(DecisionNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
-    }
-
-    @ExceptionHandler(DecisionNotPendingException.class)
-    ResponseEntity<Map<String, String>> handleConflict(DecisionNotPendingException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
-    }
-
     @ExceptionHandler(ConcurrentUpdateException.class)
-    ResponseEntity<Map<String, String>> handleConcurrentUpdate(ConcurrentUpdateException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("error", "El ticket cambio mientras se revisaba. Intenta de nuevo."));
-    }
-
-    @ExceptionHandler(InvalidReviewException.class)
-    ResponseEntity<Map<String, String>> handleBadRequest(InvalidReviewException ex) {
-        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+    ProblemDetail onConcurrentUpdate(ConcurrentUpdateException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "El ticket cambio mientras se revisaba. Intenta de nuevo.");
     }
 
     record ReviewRequest(@NotNull ReviewAction action, Long categoryId, Long priorityId) {

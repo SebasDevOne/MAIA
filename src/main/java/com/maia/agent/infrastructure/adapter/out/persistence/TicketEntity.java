@@ -58,6 +58,10 @@ class TicketEntity {
     @Column(name = "ticket_requires_review", nullable = false)
     private boolean requiresReview;
 
+    /** La escribe el tecnico al resolver; el agente solo la lee para sugerir soluciones (HU-13). */
+    @Column(name = "ticket_solution", insertable = false, updatable = false, columnDefinition = "text")
+    private String solution;
+
     @Column(name = "ticket_created_at", insertable = false, updatable = false)
     private Instant createdAt;
 

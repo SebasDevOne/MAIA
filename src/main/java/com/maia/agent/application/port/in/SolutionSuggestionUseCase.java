@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * HU-13: sugerencia de soluciones historicas basadas en articulos de la base de conocimiento.
+ * HU-13: sugerencia de soluciones historicas: articulos de la base de conocimiento y tickets ya resueltos.
  */
 public interface SolutionSuggestionUseCase {
 
@@ -15,6 +15,10 @@ public interface SolutionSuggestionUseCase {
 
     void respond(Long suggestionId, boolean accepted);
 
-    record SuggestionView(Long id, Long ticketId, Long articleId, String articleTitle,
-                          String articleSnippet, BigDecimal score, Boolean accepted, Instant createdAt) {}
+    /**
+     * Cada sugerencia tiene una sola fuente: articleId (articulo) o similarTicketId (ticket resuelto). title y snippet
+     * son el titulo del articulo y su contenido, o el titulo del ticket y su solucion.
+     */
+    record SuggestionView(Long id, Long ticketId, Long articleId, Long similarTicketId, String title,
+                          String snippet, BigDecimal score, Boolean accepted, Instant createdAt) {}
 }

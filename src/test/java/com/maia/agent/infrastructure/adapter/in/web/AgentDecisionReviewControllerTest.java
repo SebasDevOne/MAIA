@@ -77,7 +77,7 @@ class AgentDecisionReviewControllerTest {
                                 {"action": "CORRECTED"}
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("categoryId es obligatorio para CORRECTED"));
+                .andExpect(jsonPath("$.detail").value("categoryId es obligatorio para CORRECTED"));
     }
 
     @Test
@@ -100,7 +100,7 @@ class AgentDecisionReviewControllerTest {
                                 {"action": "CONFIRMED"}
                                 """))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error").exists());
+                .andExpect(jsonPath("$.detail").exists());
     }
 
     @Test
@@ -114,7 +114,7 @@ class AgentDecisionReviewControllerTest {
                                 {"action": "CONFIRMED"}
                                 """))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").exists());
+                .andExpect(jsonPath("$.detail").exists());
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.maia.ticket.application.exception;
 
-public class InactiveRequesterException extends RuntimeException {
+import com.maia.shared.error.ForbiddenException;
+
+public class InactiveRequesterException extends ForbiddenException {
     public InactiveRequesterException() {
         super("El usuario no tiene un solicitante activo");
     }

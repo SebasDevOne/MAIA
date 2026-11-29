@@ -46,6 +46,13 @@ class SolutionSuggestionEntity {
         this.createdAt = createdAt;
     }
 
+    static SolutionSuggestionEntity ofSimilarTicket(Long ticketId, Long similarTicketId, BigDecimal score,
+                                                    Instant createdAt) {
+        SolutionSuggestionEntity entity = new SolutionSuggestionEntity(ticketId, null, score, createdAt);
+        entity.similarTicketId = similarTicketId;
+        return entity;
+    }
+
     Long getId() {
         return id;
     }

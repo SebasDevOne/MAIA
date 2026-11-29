@@ -208,8 +208,8 @@ class PersistenceQueriesIT extends AbstractAgentIT {
         assertThat(suggestions.findByTicket(ticketId)).singleElement().satisfies(view -> {
             assertThat(view.id()).isEqualTo(id);
             assertThat(view.articleId()).isEqualTo(articleId);
-            assertThat(view.articleTitle()).isEqualTo("Configurar la VPN");
-            assertThat(view.articleSnippet()).isEqualTo("Contenido");
+            assertThat(view.title()).isEqualTo("Configurar la VPN");
+            assertThat(view.snippet()).isEqualTo("Contenido");
             assertThat(view.score()).isEqualByComparingTo("0.5");
             assertThat(view.accepted()).isTrue();
             assertThat(view.createdAt()).isNotNull();

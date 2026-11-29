@@ -9,7 +9,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** HU-13: persistencia de sugerencias de solucion con join a solution_article para titulo y snippet. */
+/** HU-13: persistencia de sugerencias de solucion con su articulo o ticket de origen para titulo y snippet. */
 @Component
 class JpaSuggestionAdapter implements SuggestionPort {
 
@@ -32,6 +32,16 @@ class JpaSuggestionAdapter implements SuggestionPort {
     }
 
     @Override
+    @Transactional
+    public Long saveTicketSuggestion(Long ticketId, Long similarTicketId, BigDecimal score) {
+        if (repository.existsByTicketIdAndSimilarTicketId(ticketId, similarTicketId)) {
+            return null;
+        }
+        return repository.saveAndFlush(SolutionSuggestionEntity.ofSimilarTicket(ticketId, similarTicketId, score,
+                clock.instant())).getId();
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<SuggestionView> findByTicket(Long ticketId) {
         return repository.findViewsByTicketId(ticketId).stream().map(JpaSuggestionAdapter::toView).toList();
@@ -50,7 +60,7 @@ class JpaSuggestionAdapter implements SuggestionPort {
     }
 
     private static SuggestionView toView(SuggestionRow row) {
-        return new SuggestionView(row.id(), row.ticketId(), row.articleId(), row.articleTitle(), row.articleSnippet(),
-                row.score(), row.accepted(), row.createdAt());
+        return new SuggestionView(row.id(), row.ticketId(), row.articleId(), row.similarTicketId(), row.title(),
+                row.snippet(), row.score(), row.accepted(), row.createdAt());
     }
 }

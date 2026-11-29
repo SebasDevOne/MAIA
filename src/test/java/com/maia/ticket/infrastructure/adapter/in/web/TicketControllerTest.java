@@ -15,7 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.maia.shared.config.ClockConfig;
 import com.maia.shared.security.JwtProperties;
 import com.maia.shared.security.SecurityConfig;
-import com.maia.shared.web.ValidationErrorAdvice;
+import com.maia.shared.web.GlobalExceptionHandler;
 import com.maia.ticket.application.TicketCreationService;
 import com.maia.ticket.application.TicketCreationService.CreatedTicket;
 import com.maia.ticket.application.exception.InactiveRequesterException;
@@ -34,7 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @WebMvcTest(controllers = TicketController.class)
-@Import({SecurityConfig.class, ClockConfig.class, ValidationErrorAdvice.class})
+@Import({SecurityConfig.class, ClockConfig.class, GlobalExceptionHandler.class})
 @EnableConfigurationProperties(JwtProperties.class)
 @ActiveProfiles("test")
 class TicketControllerTest {

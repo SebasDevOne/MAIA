@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.maia.shared.config.ClockConfig;
 import com.maia.shared.security.exception.DuplicateEmailException;
-import com.maia.shared.web.ValidationErrorAdvice;
+import com.maia.shared.web.GlobalExceptionHandler;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -23,7 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = RegistrationController.class)
-@Import({SecurityConfig.class, ClockConfig.class, ValidationErrorAdvice.class})
+@Import({SecurityConfig.class, ClockConfig.class, GlobalExceptionHandler.class})
 @EnableConfigurationProperties({JwtProperties.class, LoginThrottleProperties.class})
 @ActiveProfiles("test")
 class RegistrationControllerTest {

@@ -10,4 +10,7 @@ public interface ListMyTicketsUseCase {
 
     /** Solo los tickets activos del solicitante, del mas reciente al mas antiguo; status es un filtro opcional. */
     List<MyTicket> list(Long requesterId, String status, int page, int size);
+
+    /** Total de tickets que cumplen el mismo filtro, para paginar. */
+    long count(Long requesterId, String status);
 }

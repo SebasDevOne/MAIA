@@ -35,6 +35,9 @@ management:
 
 maia:
   security:
+    cors:
+      # Origenes del frontend, separados por coma. Vacio = sin llamadas desde otros origenes
+      allowed-origins: ${MAIA_CORS_ALLOWED_ORIGINS:http://localhost:4200}
     jwt:
       # Minimo 32 caracteres. Obligatorio: la app no arranca sin el.
       secret: ${MAIA_JWT_SECRET:}

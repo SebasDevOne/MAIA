@@ -1,6 +1,17 @@
 package com.maia.shared.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.maia.shared.security.session.SessionStore;
+import com.maia.shared.web.Paged;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.config.Customizer;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
@@ -43,8 +54,11 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain apiSecurityFilterChain(HttpSecurity http,
-                                               JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
+                                               JwtAuthenticationConverter jwtAuthenticationConverter,
+                                               ObjectMapper json) throws Exception {
+        ProblemSecurityHandlers problems = new ProblemSecurityHandlers(json);
         http
+                .cors(Customizer.withDefaults())
                 // API stateless con token Bearer: no hay cookie de sesion que proteger con CSRF
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -59,11 +73,39 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/agent/**", "/api/administration/**").hasRole("ADMIN")
+                        .requestMatchers("/api/reports/**").hasAnyRole("ADMIN", "SUPERVISOR")
                         // Metricas operativas: revelan volumen y fallas internas, solo para administradores
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
+                .oauth2ResourceServer(oauth -> oauth
+                        .authenticationEntryPoint(problems)
+                        .accessDeniedHandler(problems)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
         return http.build();
+    }
+
+    /**
+     * Origenes del frontend autorizados (separados por coma). Sin cookies: la credencial es la cabecera Authorization.
+     * Un valor vacio desactiva las llamadas desde otros origenes.
+     */
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${maia.security.cors.allowed-origins:http://localhost:4200}") String allowedOrigins) {
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        List<String> origins = Arrays.stream(allowedOrigins.split(",")).map(String::strip)
+                .filter(origin -> !origin.isEmpty()).toList();
+        if (!origins.isEmpty()) {
+            CorsConfiguration cors = new CorsConfiguration();
+            cors.setAllowedOrigins(origins);
+            cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+            cors.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, HttpHeaders.ACCEPT));
+            cors.setExposedHeaders(List.of(HttpHeaders.RETRY_AFTER, Paged.TOTAL_HEADER));
+            cors.setMaxAge(Duration.ofHours(1));
+            source.registerCorsConfiguration("/api/**", cors);
+            source.registerCorsConfiguration("/actuator/**", cors);
+        }
+        return source;
     }
 
     @Bean

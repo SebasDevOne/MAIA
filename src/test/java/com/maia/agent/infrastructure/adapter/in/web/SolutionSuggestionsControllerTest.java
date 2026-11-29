@@ -53,21 +53,21 @@ class SolutionSuggestionsControllerTest {
     @Test
     void adminCanGenerateSuggestions() throws Exception {
         given(suggestions.generateForTicket(1L)).willReturn(List.of(
-                new SuggestionView(10L, 1L, 5L, "Reiniciar router",
+                new SuggestionView(10L, 1L, 5L, null, "Reiniciar router",
                         "Paso 1: desconectar el cable...", new BigDecimal("0.8521"),
                         null, Instant.parse("2026-11-27T12:00:00Z"))));
 
         mvc.perform(post("/api/agent/suggestions/generate").param("ticketId", "1").with(admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].articleTitle").value("Reiniciar router"))
+                .andExpect(jsonPath("$[0].title").value("Reiniciar router"))
                 .andExpect(jsonPath("$[0].score").value(0.8521));
     }
 
     @Test
     void adminCanReadSuggestions() throws Exception {
         given(suggestions.findByTicket(1L)).willReturn(List.of(
-                new SuggestionView(10L, 1L, 5L, "Reiniciar router",
+                new SuggestionView(10L, 1L, 5L, null, "Reiniciar router",
                         "Paso 1: desconectar...", new BigDecimal("0.8521"),
                         true, Instant.parse("2026-11-27T12:00:00Z"))));
 
@@ -105,7 +105,7 @@ class SolutionSuggestionsControllerTest {
 
         mvc.perform(post("/api/agent/suggestions/generate").param("ticketId", "999").with(admin()))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error").exists());
+                .andExpect(jsonPath("$.detail").exists());
     }
 
     @Test
@@ -119,7 +119,7 @@ class SolutionSuggestionsControllerTest {
                                 {"accepted": false}
                                 """))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error").exists());
+                .andExpect(jsonPath("$.detail").exists());
     }
 
     @Test
