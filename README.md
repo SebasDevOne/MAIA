@@ -4,6 +4,7 @@ MAIA es una mesa de ayuda inteligente: clasifica, prioriza y asigna tickets de s
 
 | Documento | Contenido |
 |-----------|-----------|
+| [API](docs/api.md) | Rutas, roles, cuerpos, paginación y errores |
 | [Arquitectura](docs/diagramas/arquitectura.md) | Componentes, arquitectura hexagonal y recorrido de un ticket |
 | [Modelo de datos](docs/diagramas/modelo-datos.md) | Diagramas entidad-relación por módulo |
 | [Demostración con Postman](docs/postman/README.md) | Colección y orden de las peticiones |
@@ -22,11 +23,15 @@ docker compose up -d postgres # solo PostgreSQL 16
 
 Así el agente trabaja con un clasificador simulado, salvo que se defina `MAIA_AGENT_LLM_BASE_URL`. Para levantar todo en contenedores (base, backend y servicio de IA) se usa `docker compose up -d --build`, que además necesita `ia-service/.env` (ver su [README](ia-service/README.md)).
 
+Los puertos publicados por Docker Compose se pueden cambiar en el `.env` con `MAIA_BACKEND_PORT` (8080), `MAIA_DB_PORT` (5432) y `MAIA_IA_PORT` (8000). Solo cambia el puerto del equipo; dentro de los contenedores son fijos. Si cambias el de la base y ejecutas el backend fuera de Docker, ajusta también `MAIA_DB_URL`.
+
 Las migraciones de Flyway están en `src/main/resources/db/migration` y Hibernate arranca en modo `validate`. Por lo cual, si alguien cambia una entidad sin su migración, la aplicación no levanta, y prefiero que falle al arrancar a que falle en producción con un dato a medias.
 
 ## 2. Seguridad
 
-La seguridad base usa Spring Security con tokens JWT firmados con HS256 y sin sesión. Todo endpoint queda cerrado por defecto: si un compañero agrega un controlador y olvida declarar reglas, igual exige token. Son públicos `POST /api/auth/login`, `register`, `refresh`, `logout` y `/actuator/health`; `/api/agent/**` y `/api/administration/**` exigen el rol ADMIN.
+La seguridad base usa Spring Security con tokens JWT firmados con HS256 y sin sesión. Todo endpoint queda cerrado por defecto: si un compañero agrega un controlador y olvida declarar reglas, igual exige token. Son públicos `POST /api/auth/login`, `register`, `refresh`, `logout` y `/actuator/health`; `/api/agent/**` y `/api/administration/**` exigen el rol ADMIN, y `/api/reports/**`, ADMIN o SUPERVISOR. En los tickets, cada usuario ve solo los que le corresponden.
+
+El frontend puede llamar desde los orígenes de `MAIA_CORS_ALLOWED_ORIGINS` (por defecto `http://localhost:4200`). Todos los errores, incluidos 401 y 403, usan el mismo formato `ProblemDetail`, descrito en [docs/api.md](docs/api.md).
 
 El login valida contra `user_account` y `role`. Un usuario o un rol inactivo no puede entrar, y el mensaje de error es siempre el mismo ("Credenciales inválidas"), para no revelar si el correo existe. El primer administrador se puede crear desde el `.env` con `MAIA_BOOTSTRAP_ADMIN_*`; solo se inserta si ese correo no existe.
 
@@ -58,6 +63,14 @@ Si el módulo de usuarios necesita otro esquema (por ejemplo, OAuth), basta con 
 
 `GET /api/tickets/mine` devuelve los tickets activos de quien hace la petición (HU-05). El usuario sale del token y no de un parámetro, por lo cual nadie puede pedir los de otra persona. Acepta `status`, `page` y `size` (20 por defecto, máximo 100).
 
+El total de resultados llega en la cabecera `X-Total-Count`.
+
+### Atención de tickets
+
+`GET /api/tickets` da la lista a administradores y supervisores, y a cada técnico los suyos ordenados por prioridad y vencimiento (HU-08). El detalle, el historial y los comentarios están en `/api/tickets/{id}`. El técnico avanza el ticket con `PUT /api/tickets/{id}/status` (ASSIGNED → IN_PROGRESS → RESOLVED → CLOSED, HU-09), el administrador puede reabrir uno resuelto y el supervisor cambia la prioridad con `PUT /api/tickets/{id}/priority`, lo que recalcula el SLA. Las transiciones se leen de `ticket_status_transition`.
+
+Las notificaciones (`/api/notifications`) las crea la base con disparadores (migración V7), de modo que salen igual venga el cambio del agente o de una persona. Los indicadores están en `/api/reports`.
+
 ### 2.3 Administración
 
 Todo cuelga de `/api/administration` y exige el rol ADMIN. Aquí se configuran los datos con los que trabaja el agente (HU-06 y HU-23). El borrado es lógico (HU-07), es decir, el registro se marca inactivo y la historia se conserva.
@@ -70,6 +83,9 @@ Todo cuelga de `/api/administration` y exige el rol ADMIN. Aquí se configuran l
 | `technicians` | Consultar, crear, editar, desactivar | Contraseña de 8 a 72 caracteres con letra y número. No se desactiva con tickets asignados. |
 | `technicians/{id}/skills` | Consultar, asignar, quitar | Una especialidad por categoría, con nivel de 1 a 5. |
 | `sla-rules` | Consultar, crear, editar | Una por prioridad. No se eliminan, porque sus tickets quedarían sin SLA. |
+| `articles` | Consultar, crear, editar, desactivar | Base de conocimiento para las sugerencias (HU-13). |
+| `users` | Consultar, crear, cambiar rol, cliente y estado | HU-03. Cambiar el rol cierra las sesiones del usuario. |
+| `archived/{recurso}` | Consultar inactivos, reactivar | Deshace el borrado lógico. |
 
 ### 2.4 Monitor de SLA
 
@@ -85,6 +101,7 @@ El módulo sigue arquitectura hexagonal. El paquete `domain` contiene las reglas
 |----|--------------------|
 | HU-24 | Toma el `customer_type_priority_factor` del tipo de cliente del solicitante. Si el cliente no tiene tipo, usa 1.00, y el factor aplicado queda escrito en la justificación. |
 | HU-10 | Clasifica el ticket nuevo con el LLM, calcula `urgencia × impacto × factor`, asigna la prioridad por rango `[min, max)` y crea el `ticket_sla`. Con baja confianza o una respuesta inválida, el ticket va a revisión humana; si el servicio de IA no responde, se reintenta (sección 3.3). |
+| HU-13 | Sugiere artículos de la base de conocimiento y tickets resueltos parecidos, para el técnico que atiende. |
 | HU-12 | Asigna al técnico elegible con menor carga; en empate gana el de mayor skill y luego el de menor id. Bloquea la fila del técnico para no pasarse de su capacidad. |
 | HU-15 | Revisa los tickets en riesgo: escala de nivel si se consumió el umbral del SLA o reasigna a otro técnico, respetando un tiempo de enfriamiento. |
 | HU-16 | Al llegar a `sla_policy_max_auto_reassignments`, o si no hay técnico elegible, se detiene y entrega el ticket a un humano (HANDOFF). |
@@ -92,6 +109,8 @@ El módulo sigue arquitectura hexagonal. El paquete `domain` contiene las reglas
 ### Asignación manual después de la revisión
 
 Al confirmar o corregir una decisión, el ticket sigue en `IN_TRIAGE`. Un administrador lo asigna con `POST /api/agent/tickets/{ticketId}/assignment` y el cuerpo `{"technicianId": 5}`. Responde 204, el ticket pasa a `ASSIGNED` y el historial guarda quién lo hizo.
+
+La misma ruta sirve para **reasignar** un ticket en ASSIGNED, ESCALATED, IN_PROGRESS o REOPENED, por ejemplo después de un HANDOFF: la asignación anterior se cierra y, si estaba en IN_PROGRESS, vuelve a ASSIGNED.
 
 El ticket debe estar activo, sin revisiones pendientes y con categoría y prioridad; el técnico, activo, disponible y con cupo. No se exige la especialidad ni el nivel, porque es una decisión humana. Un ticket sin clasificar no se puede confirmar: hay que corregirlo enviando categoría y prioridad.
 
