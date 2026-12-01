@@ -6,7 +6,7 @@
 | Jonyer | Agente de IA, indicadores, notificaciones | `features/agent`, `features/dashboard`, `features/notifications` |
 | Lizeth | Administración e inactivos | `features/administration` |
 
-La guía completa del proyecto está en `PROMPT-FRONTEND-ANGULAR.md` (carpeta `MAIA-Completo/`) y el contrato de la API en `MAIA-backend/docs/api.md`. Ante una diferencia, manda el código del backend.
+El contrato de la API está en [`docs/api.md`](../../docs/api.md) (en la raíz del repositorio). Ante una diferencia, manda el código del backend.
 
 ## Lo que ya está listo para usar
 

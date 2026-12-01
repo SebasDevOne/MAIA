@@ -37,5 +37,16 @@ services:
     env_file:
       - ./IA/.env
 
+  frontend:
+    build: ./Frontend
+    ports:
+      - "${MAIA_FRONTEND_PORT:-4300}:80"
+    environment:
+      # nginx sirve la SPA y reenvía /api y /actuator al backend: el navegador ve un solo origen.
+      MAIA_BACKEND_URL: http://backend:8080
+    depends_on:
+      - backend
+    restart: unless-stopped
+
 volumes:
   maia-pgdata:

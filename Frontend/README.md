@@ -2,60 +2,28 @@
 
 Interfaz web de **MAIA**, una mesa de ayuda inteligente. El cliente reporta un incidente, un agente de IA lo clasifica, lo prioriza y lo asigna a un técnico, vigila el SLA, y el administrador revisa las decisiones dudosas.
 
-Hecho con Angular 21 (componentes standalone, sin zone.js), TypeScript estricto y Tailwind CSS 4. Consume la API de `MAIA-backend` (Spring Boot), cuyo contrato está en `MAIA-backend/docs/api.md`.
+Hecho con Angular 21 (componentes standalone, sin zone.js), TypeScript estricto y Tailwind CSS 4. Consume la API de `Backend/` (Spring Boot), cuyo contrato está en [`docs/api.md`](../docs/api.md).
 
 ## Requisitos
 
 - Node.js 20.19, 22.12 o 24 en adelante (los que admite Angular 21) y npm 11.
 - El backend corriendo en `http://localhost:8080` (con Docker o con Maven).
 
-## Cómo levantar todo
+## Cómo levantarlo
 
-### Opción rápida: todo con Docker
+### Con Docker, junto con todo MAIA
 
-Desde `maia/` (con `MAIA-backend/` al lado y su `.env` creado):
-
-```bash
-docker compose up -d --build
-```
-
-`compose.yaml` incluye el compose del backend sin modificarlo y agrega el frontend. El frontend se compila con Node y lo sirve nginx, que también reenvía `/api` y `/actuator` al backend, así el navegador ve un solo origen. Para no chocar con el backend al reenviar, nginx quita la cabecera `Origin`.
-
-| Servicio | URL |
-|---|---|
-| Frontend | http://localhost:4300 (se cambia con `MAIA_FRONTEND_PORT`) |
-| API del backend | http://localhost:8080/api |
-| Salud del backend | http://localhost:8080/actuator/health |
-
-Para cargar los datos de demostración, desde `MAIA-backend/`. **Reemplaza los datos de operación**; conserva las cuentas ADMIN:
-
-```bash
-docker compose cp docs/db postgres:/tmp/
-docker compose exec postgres psql -U maia -d maia -f /tmp/db/05-datos-demo.sql
-docker compose exec -T postgres psql -U maia -d maia < docs/postman/datos-demo.sql
-```
-
-Las cuentas sembradas están en `MAIA-backend/docs/db/usuarios-demo.md`.
-
-### 1. Backend
-
-Desde `MAIA-backend/`, con un `.env` creado a partir de `.env.example`:
+Desde la raíz del repositorio, con los `.env` creados (ver el [README de la raíz](../README.md)):
 
 ```bash
 docker compose up -d --build
 ```
 
-Levanta PostgreSQL, el backend en el puerto 8080 (se cambia con `MAIA_BACKEND_PORT`) y el servicio de IA. Para comprobar que está arriba:
+El frontend se compila con Node y lo sirve nginx en http://localhost:4300 (se cambia con `MAIA_FRONTEND_PORT`). nginx también reenvía `/api` y `/actuator` al backend, así el navegador ve un solo origen. Para no chocar con el CORS del backend al reenviar, nginx quita la cabecera `Origin`. Los datos de demostración y las cuentas sembradas también están en el README de la raíz.
 
-```bash
-curl http://localhost:8080/actuator/health
-```
+### En modo desarrollo
 
-Una base recién creada no tiene categorías ni técnicos: se crean desde **Administración** con la cuenta ADMIN del `.env`. Las cuentas de demostración existen solo si se cargó `docs/db/05-datos-demo.sql` (ver `MAIA-backend/docs/db/usuarios-demo.md`). Ojo: ese script reemplaza datos.
-
-### 2. Frontend
-
-Desde `maia/`:
+Con el backend arriba (por ejemplo `docker compose up -d` desde la raíz, o `docker compose up -d postgres ia-service` y el backend con Maven), desde `Frontend/`:
 
 ```bash
 npm install
@@ -63,6 +31,8 @@ npm start
 ```
 
 Abre `http://localhost:4200`. El servidor de desarrollo reenvía `/api` y `/actuator` al backend con el proxy de `proxy.conf.json`, así que el código siempre pide rutas relativas y no hay problemas de CORS. Si el backend corre en otro puerto, cambia `target` en ese archivo.
+
+Una base recién creada no tiene categorías ni técnicos: se crean desde **Administración** con la cuenta ADMIN del `.env`, o se cargan los datos de demostración.
 
 ### Scripts
 
