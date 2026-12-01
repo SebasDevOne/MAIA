@@ -1,8 +1,16 @@
-import { provideHttpClient, withFetch } from '@angular/common/http';
-import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import {
+  ApplicationConfig,
+  inject,
+  LOCALE_ID,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEsCo from '@angular/common/locales/es-CO';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { authInterceptor } from '@core/auth/auth.interceptor';
+import { SessionService } from '@core/auth/session.service';
 import { provideAppConfig } from '@core/config/provide-app-config';
 import { routes } from './app.routes';
 
@@ -13,7 +21,9 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideAppConfig(),
     { provide: LOCALE_ID, useValue: 'es-CO' },
-    provideHttpClient(withFetch()),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     provideRouter(routes, withComponentInputBinding()),
+    // Restaura la sesión (si hay refresh token guardado) antes de resolver los guards.
+    provideAppInitializer(() => inject(SessionService).restore()),
   ],
 };
