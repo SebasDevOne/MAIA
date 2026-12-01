@@ -11,6 +11,11 @@ export function codePointLength(value: string): number {
   return [...value].length;
 }
 
+/** "El título es obligatorio" / "La descripción es obligatoria": concuerda con el artículo. */
+function required(label: string): string {
+  return `${label} es ${/^(la|las)\s/i.test(label) ? 'obligatoria' : 'obligatorio'}.`;
+}
+
 function text(control: AbstractControl, trim: boolean): string {
   const v: unknown = control.value;
   if (v === null || v === undefined) return '';
@@ -34,7 +39,7 @@ export interface TextRule {
 export function textRule(label: string, rule: TextRule): ValidatorFn {
   return (control) => {
     const value = text(control, rule.trim ?? true);
-    if (!value) return rule.required ? { required: `${label} es obligatorio.` } : null;
+    if (!value) return rule.required ? { required: required(label) } : null;
     const len = codePointLength(value);
     if (rule.min !== undefined && len < rule.min) {
       return { minlength: `${label} debe tener al menos ${rule.min} caracteres.` };
@@ -110,7 +115,7 @@ export function numberRule(label: string, rule: NumberRule): ValidatorFn {
   return (control) => {
     const raw: unknown = control.value;
     if (raw === null || raw === undefined || raw === '') {
-      return rule.required ? { required: `${label} es obligatorio.` } : null;
+      return rule.required ? { required: required(label) } : null;
     }
     const n = typeof raw === 'number' ? raw : Number(String(raw).replace(',', '.'));
     if (!Number.isFinite(n)) return { number: `${label} debe ser un número.` };
