@@ -11,6 +11,32 @@ Hecho con Angular 21 (componentes standalone, sin zone.js), TypeScript estricto 
 
 ## Cómo levantar todo
 
+### Opción rápida: todo con Docker
+
+Desde `maia/` (con `MAIA-backend/` al lado y su `.env` creado):
+
+```bash
+docker compose up -d --build
+```
+
+`compose.yaml` incluye el compose del backend sin modificarlo y agrega el frontend. El frontend se compila con Node y lo sirve nginx, que también reenvía `/api` y `/actuator` al backend, así el navegador ve un solo origen. Para no chocar con el backend al reenviar, nginx quita la cabecera `Origin`.
+
+| Servicio | URL |
+|---|---|
+| Frontend | http://localhost:4300 (se cambia con `MAIA_FRONTEND_PORT`) |
+| API del backend | http://localhost:8080/api |
+| Salud del backend | http://localhost:8080/actuator/health |
+
+Para cargar los datos de demostración, desde `MAIA-backend/`. **Reemplaza los datos de operación**; conserva las cuentas ADMIN:
+
+```bash
+docker compose cp docs/db postgres:/tmp/
+docker compose exec postgres psql -U maia -d maia -f /tmp/db/05-datos-demo.sql
+docker compose exec -T postgres psql -U maia -d maia < docs/postman/datos-demo.sql
+```
+
+Las cuentas sembradas están en `MAIA-backend/docs/db/usuarios-demo.md`.
+
 ### 1. Backend
 
 Desde `MAIA-backend/`, con un `.env` creado a partir de `.env.example`:

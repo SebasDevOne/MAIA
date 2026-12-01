@@ -1,0 +1,21 @@
+# MAIA completo: backend, base de datos, servicio de IA y este frontend.
+#   docker compose up -d --build        (desde maia/)
+#
+# Incluye el compose del backend sin modificarlo (MAIA-backend debe estar al lado de maia/, como en
+# MAIA-Completo). El nombre de proyecto es el mismo del backend, así se reutilizan sus contenedores
+# y su volumen de datos.
+name: maia-backend
+
+include:
+  - ../MAIA-backend/compose.yaml
+
+services:
+  frontend:
+    build: .
+    ports:
+      - "${MAIA_FRONTEND_PORT:-4300}:80"
+    environment:
+      MAIA_BACKEND_URL: http://backend:8080
+    depends_on:
+      - backend
+    restart: unless-stopped
