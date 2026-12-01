@@ -68,10 +68,16 @@ describe('CreateTicketPage', () => {
     type('title', 'Titulo valido');
     type('description', 'Descripcion valida y larga');
     submit();
-    ctrl.expectOne('/api/tickets').flush(
-      { status: 400, detail: 'Hay campos con datos invalidos', errors: { title: ['Titulo repetido'] } },
-      { status: 400, statusText: 'Bad Request' },
-    );
+    ctrl
+      .expectOne('/api/tickets')
+      .flush(
+        {
+          status: 400,
+          detail: 'Hay campos con datos invalidos',
+          errors: { title: ['Titulo repetido'] },
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
     await settle();
     fixture.detectChanges();
     expect(el.querySelector('#title-error')?.textContent).toContain('Titulo repetido');

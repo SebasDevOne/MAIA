@@ -1,9 +1,18 @@
 import { Routes } from '@angular/router';
 import { roleGuard } from '@core/auth/guards';
 import { MyTicketsStore } from './data-access/my-tickets.store';
+import { TicketListStore } from './data-access/ticket-list.store';
 
 /** `/tickets/...` */
 export const TICKET_ROUTES: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Tickets · MAIA',
+    canMatch: [roleGuard('ADMIN', 'SUPERVISOR', 'TECHNICIAN')],
+    providers: [TicketListStore],
+    loadComponent: () => import('./pages/ticket-list-page').then((m) => m.TicketListPage),
+  },
   {
     path: 'nuevo',
     title: 'Nuevo ticket · MAIA',
