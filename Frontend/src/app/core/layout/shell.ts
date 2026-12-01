@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { SessionService } from '@core/auth/session.service';
 import { Badge } from '@shared/ui/badge';
 import { Icon } from '@shared/ui/icon';
+import { Logo } from '@shared/ui/logo';
 import { filter } from 'rxjs';
 import { navItemsFor } from './nav-items';
 import { ThemeService } from './theme.service';
@@ -14,7 +15,7 @@ import { ThemeService } from './theme.service';
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Badge],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Badge, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'closeMenus()',
@@ -42,11 +43,7 @@ import { ThemeService } from './theme.service';
         class="flex items-center gap-2.5 rounded-md"
         aria-label="MAIA, ir al inicio"
       >
-        <span
-          class="bg-primary text-on-primary inline-flex size-8 items-center justify-center rounded-lg text-sm font-bold shadow-sm"
-          aria-hidden="true"
-          >M</span
-        >
+        <app-logo [size]="32" />
         <span class="leading-tight">
           <span class="block text-sm font-semibold">MAIA</span>
           <span class="text-muted hidden text-[11px] sm:block">Mesa de ayuda inteligente</span>

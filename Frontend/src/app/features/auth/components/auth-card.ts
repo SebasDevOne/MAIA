@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Icon, IconName } from '@shared/ui/icon';
+import { Logo } from '@shared/ui/logo';
 
 interface Highlight {
   icon: IconName;
@@ -13,7 +14,7 @@ interface Highlight {
  */
 @Component({
   selector: 'app-auth-card',
-  imports: [Icon],
+  imports: [Icon, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -28,11 +29,7 @@ interface Highlight {
           aria-hidden="true"
         ></div>
         <div class="relative flex items-center gap-3">
-          <span
-            class="inline-flex size-10 items-center justify-center rounded-lg bg-white/10 text-lg font-bold ring-1 ring-white/20"
-            aria-hidden="true"
-            >M</span
-          >
+          <app-logo [size]="44" class="rounded-xl ring-1 ring-white/20" />
           <div>
             <p class="text-lg leading-tight font-semibold">MAIA</p>
             <p class="text-sm text-white/70">Mesa de ayuda inteligente</p>
@@ -69,11 +66,7 @@ interface Highlight {
       <div class="flex items-center justify-center px-4 py-10 sm:px-8">
         <div class="animate-page-in w-full max-w-sm">
           <div class="mb-8 flex items-center gap-3 lg:hidden">
-            <span
-              class="bg-primary text-on-primary inline-flex size-9 items-center justify-center rounded-lg font-bold"
-              aria-hidden="true"
-              >M</span
-            >
+            <app-logo [size]="38" />
             <div>
               <p class="leading-tight font-semibold">MAIA</p>
               <p class="text-muted text-xs">Mesa de ayuda inteligente</p>
