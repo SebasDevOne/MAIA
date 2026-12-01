@@ -4,7 +4,7 @@ Clasifica un ticket de soporte con Gemini y devuelve categoría, urgencia, impac
 
 ## 1. Configuración
 
-Copiar `.env.example` a `.env` dentro de `ia-service`. El `.env` no se versiona.
+Copiar `.env.example` a `.env` dentro de `IA/`. El `.env` no se versiona.
 
 | Variable | Obligatoria | Uso |
 |----------|-------------|-----|
@@ -13,7 +13,7 @@ Copiar `.env.example` a `.env` dentro de `ia-service`. El `.env` no se versiona.
 | `GEMINI_MODEL` | No | Modelo a usar. Por defecto `gemini-3.5-flash`. |
 | `PORT` | No | Se lee, pero el puerto real lo fija el comando de `uvicorn`. |
 
-En el `.env` de la raíz, el backend necesita estas dos variables, y la clave debe ser la misma:
+En el `.env` de la raíz del repositorio, el backend necesita estas dos variables, y la clave debe ser la misma:
 
 ```bash
 MAIA_AGENT_LLM_BASE_URL=http://localhost:8000
@@ -24,13 +24,13 @@ Si las claves no coinciden, el servicio responde 401 y el backend lo trata como 
 
 ## 2. Cómo levantarlo
 
-Con Docker, desde la raíz del proyecto:
+Con Docker, desde la raíz del repositorio (el servicio de Compose se sigue llamando `ia-service`):
 
 ```bash
 docker compose up -d --build ia-service
 ```
 
-Sin Docker, con Python 3.12, desde `ia-service` (PowerShell):
+Sin Docker, con Python 3.12, desde `IA/` (PowerShell):
 
 ```powershell
 py -3.12 -m venv .venv

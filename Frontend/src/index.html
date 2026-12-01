@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="utf-8" />
+    <title>MAIA · Mesa de ayuda</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d6e5f" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico?v=4" sizes="16x16 32x32 48x48" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4" />
+  </head>
+  <body>
+    <script>
+      // Aplica el tema antes de pintar para evitar el destello claro en modo oscuro.
+      try {
+        var t = localStorage.getItem('maia.theme');
+        if (t !== 'light' && t !== 'dark')
+          t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
+    <app-root></app-root>
+    <noscript>MAIA necesita JavaScript para funcionar.</noscript>
+  </body>
+</html>
