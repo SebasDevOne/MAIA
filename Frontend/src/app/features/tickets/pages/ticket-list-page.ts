@@ -57,7 +57,7 @@ import { EMPTY_FILTER, TicketFilter } from '../models/ticket.models';
     @if (list.error(); as e) {
       <app-error-state [message]="e.message" (retry)="list.reload()" />
     } @else if (list.loading() && !list.loaded()) {
-      <app-loading label="Cargando tickets…" />
+      <app-loading variant="table" [rows]="8" label="Cargando tickets…" />
     } @else if (list.items().length === 0) {
       <app-empty
         [title]="filtered() ? 'Ningún ticket coincide con los filtros' : 'No hay tickets'"

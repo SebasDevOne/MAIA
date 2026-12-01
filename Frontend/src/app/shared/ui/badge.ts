@@ -17,7 +17,7 @@ const TONE_CLASSES: Record<Tone, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span
-      class="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium whitespace-nowrap"
+      class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-current/15 ring-inset"
       [class]="toneClass()"
     >
       <app-icon [name]="meta().icon" [size]="12" />

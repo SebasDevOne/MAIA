@@ -61,7 +61,7 @@ import { MyTicketsStore } from '../data-access/my-tickets.store';
     @if (list.error(); as e) {
       <app-error-state [message]="e.message" (retry)="list.reload()" />
     } @else if (list.loading() && !list.loaded()) {
-      <app-loading />
+      <app-loading variant="table" label="Cargando tus tickets…" />
     } @else if (list.items().length === 0) {
       <app-empty
         title="No tienes tickets {{ status() ? 'con ese estado' : 'todavía' }}"

@@ -25,7 +25,7 @@ import { AuthCard } from '../components/auth-card';
   imports: [ReactiveFormsModule, RouterLink, AuthCard, FieldError, Alert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-auth-card title="Iniciar sesión">
+    <app-auth-card title="Iniciar sesión" subtitle="Ingresa con tu correo para continuar.">
       @if (registered()) {
         <app-alert tone="success" class="mb-4 block">
           Cuenta creada. Ingresa con tu correo y contraseña.
@@ -70,7 +70,7 @@ import { AuthCard } from '../components/auth-card';
         </div>
         <button
           type="submit"
-          class="btn btn-primary w-full"
+          class="btn btn-primary w-full py-2.5"
           [disabled]="submitting() || lockedSeconds() > 0"
         >
           {{ submitting() ? 'Ingresando…' : 'Ingresar' }}

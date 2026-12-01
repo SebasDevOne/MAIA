@@ -32,6 +32,7 @@ const ACTION_LABEL: Partial<Record<TicketStatus, string>> = {
   selector: 'app-status-actions',
   imports: [ReactiveFormsModule, FieldError, Icon, Alert],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
   template: `
     @if (statuses().length) {
       <section class="panel p-4" aria-labelledby="status-title">

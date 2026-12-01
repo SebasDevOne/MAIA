@@ -255,7 +255,7 @@ type Busy = 'status' | 'priority' | 'comment' | 'suggestions' | null;
         <app-error-state [message]="e.message" (retry)="store.refreshAll()" />
       }
     } @else {
-      <app-loading label="Cargando ticket…" />
+      <app-loading variant="block" [rows]="6" label="Cargando ticket…" />
     }
 
     <p class="sr-only" aria-live="polite">{{ announcement() }}</p>

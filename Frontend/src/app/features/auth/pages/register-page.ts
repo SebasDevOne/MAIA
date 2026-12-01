@@ -28,10 +28,10 @@ const sameAs =
   imports: [ReactiveFormsModule, RouterLink, AuthCard, FieldError, Alert, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-auth-card title="Crear cuenta">
-      <p class="text-muted mb-4 text-sm">
-        Regístrate como cliente para reportar incidentes y seguir su atención.
-      </p>
+    <app-auth-card
+      title="Crear cuenta"
+      subtitle="Regístrate como cliente para reportar incidentes y seguir su atención."
+    >
       @if (error(); as e) {
         <app-alert tone="danger" class="mb-4 block">{{ e }}</app-alert>
       }
@@ -105,7 +105,7 @@ const sameAs =
           />
           <app-field-error id="confirm-error" [control]="form.controls.confirm" />
         </div>
-        <button type="submit" class="btn btn-primary w-full" [disabled]="submitting()">
+        <button type="submit" class="btn btn-primary w-full py-2.5" [disabled]="submitting()">
           {{ submitting() ? 'Creando cuenta…' : 'Crear cuenta' }}
         </button>
       </form>

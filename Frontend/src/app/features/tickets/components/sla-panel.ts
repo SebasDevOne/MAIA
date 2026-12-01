@@ -8,6 +8,7 @@ import { TicketSla } from '../models/ticket.models';
   selector: 'app-sla-panel',
   imports: [Icon, DateTimePipe, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
   template: `
     <section class="panel p-4" aria-labelledby="sla-title">
       <h2 id="sla-title" class="mb-3 flex items-center gap-2"><app-icon name="clock" /> SLA</h2>

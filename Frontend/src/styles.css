@@ -4,20 +4,26 @@
  * Tokens de diseño de MAIA. Los colores se definen como variables en :root (tema claro) y
  * [data-theme='dark'] (tema oscuro) y se exponen a Tailwind en @theme inline, así todas las
  * utilidades (bg-surface, text-muted, border-line...) cambian solas con el tema.
+ *
+ * Paleta: verde petróleo como color de marca (confianza, servicio), neutros fríos para la
+ * superficie de trabajo y tonos semánticos sobrios. Todos los pares texto/fondo cumplen AA.
  */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 :root {
   color-scheme: light;
-  --c-bg: #f4f6f8;
+  --c-bg: #f3f5f7;
   --c-surface: #ffffff;
-  --c-surface-alt: #eef1f4;
-  --c-line: #d5dbe1;
-  --c-text: #17202a;
-  --c-muted: #55606c;
-  --c-primary: #0f6b5c;
-  --c-primary-hover: #0b5548;
+  --c-surface-alt: #eef2f4;
+  --c-line: #dbe1e6;
+  --c-line-strong: #c3ccd4;
+  --c-text: #142028;
+  --c-muted: #56636e;
+  --c-primary: #0d6e5f;
+  --c-primary-hover: #0a5a4e;
+  --c-primary-soft: #e3f2ef;
   --c-on-primary: #ffffff;
+  --c-brand-deep: #0b3d37;
   --c-focus: #1d6fd8;
   --c-danger: #b42318;
   --c-danger-soft: #fdecea;
@@ -27,20 +33,26 @@
   --c-success-soft: #e5f4e8;
   --c-info: #1d5a99;
   --c-info-soft: #e6f0fa;
-  --c-neutral-soft: #eceff2;
+  --c-neutral-soft: #edf0f3;
+  --shadow-sm: 0 1px 2px rgb(16 24 32 / 0.06);
+  --shadow-md: 0 1px 2px rgb(16 24 32 / 0.05), 0 4px 12px rgb(16 24 32 / 0.06);
+  --shadow-lg: 0 4px 8px rgb(16 24 32 / 0.06), 0 16px 32px rgb(16 24 32 / 0.12);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --c-bg: #11161b;
-  --c-surface: #182028;
-  --c-surface-alt: #1f2932;
-  --c-line: #33414d;
+  --c-bg: #0f1418;
+  --c-surface: #161e24;
+  --c-surface-alt: #1d272e;
+  --c-line: #2a3741;
+  --c-line-strong: #3a4954;
   --c-text: #e6ebef;
-  --c-muted: #a3afba;
+  --c-muted: #a1adb7;
   --c-primary: #4cc3ac;
   --c-primary-hover: #6dd3bf;
-  --c-on-primary: #0b1a17;
+  --c-primary-soft: #16342f;
+  --c-on-primary: #08201c;
+  --c-brand-deep: #0b2b27;
   --c-focus: #7fb4ff;
   --c-danger: #ff8a80;
   --c-danger-soft: #3a1f1d;
@@ -50,7 +62,10 @@
   --c-success-soft: #1b3322;
   --c-info: #8cc0f5;
   --c-info-soft: #1a2c40;
-  --c-neutral-soft: #26313b;
+  --c-neutral-soft: #222d35;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 4px 8px rgb(0 0 0 / 0.4), 0 16px 32px rgb(0 0 0 / 0.5);
 }
 
 @theme inline {
@@ -58,11 +73,14 @@
   --color-surface: var(--c-surface);
   --color-surface-alt: var(--c-surface-alt);
   --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
   --color-text: var(--c-text);
   --color-muted: var(--c-muted);
   --color-primary: var(--c-primary);
   --color-primary-hover: var(--c-primary-hover);
+  --color-primary-soft: var(--c-primary-soft);
   --color-on-primary: var(--c-on-primary);
+  --color-brand-deep: var(--c-brand-deep);
   --color-focus: var(--c-focus);
   --color-danger: var(--c-danger);
   --color-danger-soft: var(--c-danger-soft);
@@ -73,24 +91,75 @@
   --color-info: var(--c-info);
   --color-info-soft: var(--c-info-soft);
   --color-neutral-soft: var(--c-neutral-soft);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
 }
 
 @theme {
   --font-sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
+  --radius-md: 0.4rem;
+  --radius-lg: 0.6rem;
   --spacing-gutter: 1rem;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-page-in: page-in 320ms var(--ease-out-soft) both;
+  --animate-pop-in: pop-in 180ms var(--ease-out-soft) both;
+  --animate-fade-in: fade-in 200ms ease-out both;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      background-position: 100% 0;
+    }
+    100% {
+      background-position: -100% 0;
+    }
+  }
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     font-size: 15px;
+    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-bg text-text min-h-dvh antialiased;
+    /* Transición suave al cambiar de tema. */
+    transition:
+      background-color 200ms ease,
+      color 200ms ease;
   }
 
   :focus-visible {
@@ -99,29 +168,53 @@
   }
 
   h1 {
-    @apply text-xl font-semibold;
+    @apply text-xl font-semibold tracking-tight;
   }
 
   h2 {
     @apply text-base font-semibold;
   }
+
+  ::selection {
+    background: var(--c-primary-soft);
+  }
+
+  /* Entrada de cada pantalla: la página nueva aparece con un leve desplazamiento. */
+  router-outlet + * {
+    animation: var(--animate-page-in);
+  }
+
+  input[type='checkbox'] {
+    accent-color: var(--c-primary);
+    @apply size-4;
+  }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-transparent px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-transparent px-3 py-1.5 text-sm font-medium whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-55;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease,
+      transform 100ms ease;
+  }
+
+  .btn:not(:disabled):active {
+    transform: translateY(1px) scale(0.985);
   }
 
   .btn-primary {
-    @apply bg-primary text-on-primary hover:bg-primary-hover;
+    @apply bg-primary text-on-primary hover:bg-primary-hover shadow-sm;
   }
 
   .btn-secondary {
-    @apply border-line bg-surface text-text hover:bg-surface-alt;
+    @apply border-line bg-surface text-text hover:border-line-strong hover:bg-surface-alt shadow-sm;
   }
 
   .btn-danger {
-    @apply bg-danger text-surface hover:opacity-90;
+    @apply bg-danger text-surface shadow-sm hover:opacity-90;
   }
 
   .btn-ghost {
@@ -133,15 +226,29 @@
   }
 
   .input {
-    @apply border-line bg-surface text-text w-full rounded-md border px-2.5 py-1.5 text-sm;
+    @apply border-line bg-surface text-text placeholder:text-muted/70 hover:border-line-strong w-full rounded-md border px-2.5 py-1.5 text-sm;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .input:focus {
+    @apply border-primary;
+    outline: none;
+    box-shadow: 0 0 0 3px var(--c-primary-soft);
+  }
+
+  .input:focus-visible {
+    outline: none;
   }
 
   .input[aria-invalid='true'] {
     @apply border-danger;
+    box-shadow: 0 0 0 3px var(--c-danger-soft);
   }
 
   .panel {
-    @apply border-line bg-surface rounded-lg border;
+    @apply border-line bg-surface rounded-lg border shadow-sm;
   }
 
   .data-table {
@@ -149,18 +256,56 @@
   }
 
   .data-table th {
-    @apply border-line text-muted border-b px-3 py-2 text-left text-xs font-semibold uppercase;
+    @apply border-line bg-surface-alt text-muted border-b px-3 py-2.5 text-left text-xs font-semibold tracking-wide uppercase;
   }
 
   .data-table td {
-    @apply border-line border-b px-3 py-2 align-top;
+    @apply border-line border-b px-3 py-2.5 align-top;
+    transition: background-color 120ms ease;
   }
 
-  .data-table tbody tr:hover {
-    @apply bg-surface-alt;
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .data-table tbody tr:hover td {
+    @apply bg-surface-alt/60;
+  }
+
+  /* Esqueleto de carga con brillo que recorre el bloque. */
+  .skeleton {
+    @apply rounded-sm;
+    background: linear-gradient(
+      90deg,
+      var(--c-surface-alt) 25%,
+      var(--c-neutral-soft) 50%,
+      var(--c-surface-alt) 75%
+    );
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+
+  dialog[open] {
+    animation: var(--animate-pop-in);
+  }
+
+  dialog[open]::backdrop {
+    animation: var(--animate-fade-in);
   }
 
   .sr-only-focusable:not(:focus) {
     @apply sr-only;
+  }
+}
+
+/* Quien prefiere menos movimiento no ve animaciones ni transiciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
   }
 }

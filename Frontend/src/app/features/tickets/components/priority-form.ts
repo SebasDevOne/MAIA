@@ -12,6 +12,7 @@ import { PriorityChangeRequest } from '../models/ticket.models';
   selector: 'app-priority-form',
   imports: [ReactiveFormsModule, FieldError, Alert],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
   template: `
     <section class="panel p-4" aria-labelledby="priority-title">
       <h2 id="priority-title" class="mb-3">Cambiar prioridad</h2>
