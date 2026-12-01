@@ -4,7 +4,7 @@ Todos se ejecutan en PowerShell, desde la raíz del proyecto, con Docker Desktop
 
 ## Antes de la primera vez
 
-Deben existir `.env` (raíz) e `ia-service/.env`. `IA_SERVICE_API_KEY` y `MAIA_AGENT_LLM_API_KEY` llevan el mismo valor, solo con letras sin tilde, números, puntos y guiones.
+Deben existir `.env` (raíz) e `IA/.env`. `IA_SERVICE_API_KEY` y `MAIA_AGENT_LLM_API_KEY` llevan el mismo valor, solo con letras sin tilde, números, puntos y guiones.
 
 ## Levantar
 

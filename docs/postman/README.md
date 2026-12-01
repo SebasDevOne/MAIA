@@ -4,7 +4,7 @@
 
 1. Abrir Docker Desktop.
 2. En la raíz del proyecto: `docker compose up -d postgres`
-3. Levantar el backend con JDK 21: `./mvnw spring-boot:run` (o desde IntelliJ). No recompilar el proyecto mientras se hace la demo.
+3. Levantar el backend con JDK 21, desde `Backend/`: `./mvnw spring-boot:run` (o desde IntelliJ). No recompilar el proyecto mientras se hace la demo.
 4. En Postman: **Import** y elegir `docs/postman/MAIA.postman_collection.json`.
 
 Las credenciales del administrador de la colección (`adminEmail` y `adminPassword`) deben coincidir con `MAIA_BOOTSTRAP_ADMIN_*` del `.env`.
