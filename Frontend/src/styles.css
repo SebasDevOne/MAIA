@@ -1,3 +1,166 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+
+/*
+ * Tokens de diseño de MAIA. Los colores se definen como variables en :root (tema claro) y
+ * [data-theme='dark'] (tema oscuro) y se exponen a Tailwind en @theme inline, así todas las
+ * utilidades (bg-surface, text-muted, border-line...) cambian solas con el tema.
+ */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --c-bg: #f4f6f8;
+  --c-surface: #ffffff;
+  --c-surface-alt: #eef1f4;
+  --c-line: #d5dbe1;
+  --c-text: #17202a;
+  --c-muted: #55606c;
+  --c-primary: #0f6b5c;
+  --c-primary-hover: #0b5548;
+  --c-on-primary: #ffffff;
+  --c-focus: #1d6fd8;
+  --c-danger: #b42318;
+  --c-danger-soft: #fdecea;
+  --c-warning: #8a5a00;
+  --c-warning-soft: #fff4d6;
+  --c-success: #1e6b2f;
+  --c-success-soft: #e5f4e8;
+  --c-info: #1d5a99;
+  --c-info-soft: #e6f0fa;
+  --c-neutral-soft: #eceff2;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --c-bg: #11161b;
+  --c-surface: #182028;
+  --c-surface-alt: #1f2932;
+  --c-line: #33414d;
+  --c-text: #e6ebef;
+  --c-muted: #a3afba;
+  --c-primary: #4cc3ac;
+  --c-primary-hover: #6dd3bf;
+  --c-on-primary: #0b1a17;
+  --c-focus: #7fb4ff;
+  --c-danger: #ff8a80;
+  --c-danger-soft: #3a1f1d;
+  --c-warning: #f2c46b;
+  --c-warning-soft: #3a2f17;
+  --c-success: #7fd492;
+  --c-success-soft: #1b3322;
+  --c-info: #8cc0f5;
+  --c-info-soft: #1a2c40;
+  --c-neutral-soft: #26313b;
+}
+
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-alt: var(--c-surface-alt);
+  --color-line: var(--c-line);
+  --color-text: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-on-primary: var(--c-on-primary);
+  --color-focus: var(--c-focus);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-warning: var(--c-warning);
+  --color-warning-soft: var(--c-warning-soft);
+  --color-success: var(--c-success);
+  --color-success-soft: var(--c-success-soft);
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
+  --color-neutral-soft: var(--c-neutral-soft);
+}
+
+@theme {
+  --font-sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --spacing-gutter: 1rem;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 15px;
+  }
+
+  body {
+    @apply bg-bg text-text min-h-dvh antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+  }
+
+  h1 {
+    @apply text-xl font-semibold;
+  }
+
+  h2 {
+    @apply text-base font-semibold;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-transparent px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-on-primary hover:bg-primary-hover;
+  }
+
+  .btn-secondary {
+    @apply border-line bg-surface text-text hover:bg-surface-alt;
+  }
+
+  .btn-danger {
+    @apply bg-danger text-surface hover:opacity-90;
+  }
+
+  .btn-ghost {
+    @apply text-text hover:bg-surface-alt;
+  }
+
+  .field-label {
+    @apply mb-1 block text-sm font-medium;
+  }
+
+  .input {
+    @apply border-line bg-surface text-text w-full rounded-md border px-2.5 py-1.5 text-sm;
+  }
+
+  .input[aria-invalid='true'] {
+    @apply border-danger;
+  }
+
+  .panel {
+    @apply border-line bg-surface rounded-lg border;
+  }
+
+  .data-table {
+    @apply w-full border-collapse text-sm;
+  }
+
+  .data-table th {
+    @apply border-line text-muted border-b px-3 py-2 text-left text-xs font-semibold uppercase;
+  }
+
+  .data-table td {
+    @apply border-line border-b px-3 py-2 align-top;
+  }
+
+  .data-table tbody tr:hover {
+    @apply bg-surface-alt;
+  }
+
+  .sr-only-focusable:not(:focus) {
+    @apply sr-only;
+  }
+}

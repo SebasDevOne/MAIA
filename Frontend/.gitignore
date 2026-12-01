@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Copias por etapa para los commits (las sube Juan desde su terminal)
+/Github
