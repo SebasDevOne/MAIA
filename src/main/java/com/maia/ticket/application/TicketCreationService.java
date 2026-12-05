@@ -17,6 +17,7 @@ public class TicketCreationService {
         this.events = events;
     }
 
+    /** HU-04: registra el ticket NEW y su historial y publica el evento en la transaccion. */
     @Transactional
     public CreatedTicket create(long userId, String title, String description) {
         if (!tickets.isActiveRequester(userId)) {

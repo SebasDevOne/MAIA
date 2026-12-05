@@ -1,10 +1,10 @@
 # MAIA backend
 
-MAIA es una mesa de ayuda inteligente: clasifica, prioriza y asigna tickets de soporte y vigila que se cumplan los SLA. Este repositorio es el backend en Java 21 y Spring Boot 3.4, con PostgreSQL 16 y Flyway. Lo construimos entre cuatro personas, y cada quien tiene su módulo; este documento describe la base común y el módulo del agente, que es el que yo implementé.
+MAIA es una mesa de ayuda inteligente: clasifica, prioriza y asigna tickets de soporte y vigila que se cumplan los SLA. Este repositorio es el backend en Java 25 y Spring Boot 3.4, con PostgreSQL 16 y Flyway. Lo construimos entre cuatro personas, y cada quien tiene su módulo; este documento describe la base común y el módulo del agente, que es el que yo implementé.
 
 ## 1. Cómo levantarlo
 
-Se necesita el JDK 21 y Docker. Primero se copia `.env.example` a `.env` y se ajustan los valores; el `.env` no se versiona porque lleva el secreto del JWT y las claves de la base.
+Se necesita el JDK 25 y Docker. Primero se copia `.env.example` a `.env` y se ajustan los valores; el `.env` no se versiona porque lleva el secreto del JWT y las claves de la base.
 
 ```bash
 docker compose up -d          # Postgres 16 local

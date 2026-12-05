@@ -14,9 +14,11 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+@org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = {RegistrationController.class, TicketController.class})
 public class ValidationErrorAdvice {
 
+    /** HU-01: informa los errores de registro por campo. */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail onInvalidFields(MethodArgumentNotValidException ex) {
         Map<String, List<String>> errors = new LinkedHashMap<>();
@@ -27,6 +29,7 @@ public class ValidationErrorAdvice {
         return body;
     }
 
+    /** HU-01: devuelve 409 cuando el correo ya esta registrado. */
     @ExceptionHandler(DuplicateEmailException.class)
     ProblemDetail onDuplicateEmail(DuplicateEmailException ex) {
         ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
@@ -34,6 +37,7 @@ public class ValidationErrorAdvice {
         return body;
     }
 
+    /** HU-04: rechaza al usuario sin un solicitante activo. */
     @ExceptionHandler(InactiveRequesterException.class)
     ProblemDetail onInactiveRequester(InactiveRequesterException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());

@@ -21,6 +21,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+/** HU-01: verifica el registro publico y sus errores de validacion. */
 @WebMvcTest(controllers = RegistrationController.class)
 @Import({SecurityConfig.class, ClockConfig.class, ValidationErrorAdvice.class})
 @EnableConfigurationProperties({JwtProperties.class, LoginThrottleProperties.class})

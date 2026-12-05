@@ -32,6 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+/** HU-04: verifica autorizacion y validacion de la creacion de tickets. */
 @WebMvcTest(controllers = TicketController.class)
 @Import({SecurityConfig.class, ClockConfig.class, ValidationErrorAdvice.class})
 @EnableConfigurationProperties(JwtProperties.class)

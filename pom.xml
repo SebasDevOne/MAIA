@@ -18,7 +18,7 @@
     <description>MAIA - mesa de ayuda inteligente</description>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <!-- 1.21.4+: compatible con Docker Engine 29 (API minima 1.44) -->
         <testcontainers.version>1.21.4</testcontainers.version>
         <!-- Circuit breaker del cliente del servicio de IA (Spring Boot no administra esta version) -->
@@ -114,7 +114,17 @@
             <!-- Pruebas unitarias (*Test) con surefire; integracion (*IT) con failsafe en "mvn verify" -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Dnet.bytebuddy.experimental=true -XX:+EnableDynamicAgentLoading</argLine>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <argLine>-Dnet.bytebuddy.experimental=true -XX:+EnableDynamicAgentLoading</argLine>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>

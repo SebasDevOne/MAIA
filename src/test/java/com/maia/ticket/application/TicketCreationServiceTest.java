@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.context.ApplicationEventPublisher;
 
+/** HU-04: verifica la creacion, el historial y la publicacion del evento. */
 class TicketCreationServiceTest {
 
     private final TicketCreationPort tickets = mock(TicketCreationPort.class);

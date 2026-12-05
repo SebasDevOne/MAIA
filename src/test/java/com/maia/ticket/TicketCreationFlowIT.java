@@ -31,6 +31,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+/** HU-04: verifica la publicacion transaccional del evento y el rollback del ticket. */
 @Import(TicketCreationFlowIT.TestEvents.class)
 class TicketCreationFlowIT extends AbstractAgentIT {
 

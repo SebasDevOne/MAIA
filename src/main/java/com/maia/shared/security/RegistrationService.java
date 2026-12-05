@@ -16,6 +16,7 @@ public class RegistrationService {
         this.passwords = passwords;
     }
 
+    /** HU-01: crea usuario con hash, cliente STANDARD y solicitante en una transaccion. */
     @Transactional
     public long register(String fullName, String email, String password) {
         Long roleId = jdbc.sql("SELECT id FROM role WHERE name = 'CUSTOMER' AND active")

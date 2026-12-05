@@ -1,10 +1,5 @@
 package com.maia.ticket.infrastructure.adapter.in.web;
 
-import com.maia.ticket.application.TicketCreationService;
-import com.maia.ticket.application.TicketCreationService.CreatedTicket;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,6 +11,14 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.maia.ticket.application.TicketCreationService;
+import com.maia.ticket.application.TicketCreationService.CreatedTicket;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+
+/** HU-04: permite a CUSTOMER crear tickets usando el sub del JWT como identidad. */
 @RestController
 @RequestMapping("/api/tickets")
 @PreAuthorize("hasRole('CUSTOMER')")
@@ -34,11 +37,12 @@ public class TicketController {
         try {
             userId = Long.parseLong(jwt.getSubject());
         } catch (NumberFormatException ex) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalido", ex);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalido");
         }
         return tickets.create(userId, request.title(), request.description());
     }
 
+    /** HU-04: normaliza y valida titulo de 5 a 120 y descripcion de 10 a 5000 caracteres. */
     public record CreateTicketRequest(
             @NotBlank(message = "El titulo es obligatorio")
             @Pattern(regexp = "^[^\\x00]{5,120}$",
@@ -52,6 +56,10 @@ public class TicketController {
         public CreateTicketRequest {
             title = title == null ? null : title.strip();
             description = description == null ? null : description.strip();
+        }
+
+        public String getDescription() {
+            return description;
         }
     }
 }

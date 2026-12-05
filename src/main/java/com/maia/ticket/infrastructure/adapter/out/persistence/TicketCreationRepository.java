@@ -14,6 +14,7 @@ public class TicketCreationRepository implements TicketCreationPort {
         this.jdbc = jdbc;
     }
 
+    /** HU-04: verifica el solicitante vinculado y que usuario, rol y cliente esten activos. */
     @Override
     public boolean isActiveRequester(long userId) {
         return jdbc.sql("""
@@ -30,6 +31,7 @@ public class TicketCreationRepository implements TicketCreationPort {
                 .query(Boolean.class).single();
     }
 
+    /** HU-04: inserta el ticket en el estado inicial NEW. */
     @Override
     public CreatedTicket insert(long userId, String title, String description) {
         return jdbc.sql("""
@@ -45,6 +47,7 @@ public class TicketCreationRepository implements TicketCreationPort {
                 .single();
     }
 
+    /** HU-04: registra la creacion en el historial con el solicitante como autor. */
     @Override
     public void recordCreation(long ticketId, long userId) {
         jdbc.sql("""

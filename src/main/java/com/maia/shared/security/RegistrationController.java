@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/** HU-01: expone el registro publico de usuarios. */
 @RestController
 @RequestMapping("/api/auth")
 public class RegistrationController {
@@ -29,6 +30,7 @@ public class RegistrationController {
         return new RegistrationResponse(id, request.email());
     }
 
+    /** HU-01: valida nombre, correo y politica de contrasena para el registro. */
     public record RegistrationRequest(
             @NotBlank(message = "El nombre es obligatorio")
             @Size(max = 120, message = "El nombre debe tener como maximo 120 caracteres")

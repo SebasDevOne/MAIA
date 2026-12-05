@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
+/** HU-01: verifica el registro y los duplicados con PostgreSQL. */
 class RegistrationFlowIT extends AbstractAgentIT {
 
     @Autowired

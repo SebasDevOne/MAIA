@@ -1,6 +1,7 @@
 package com.maia.shared.security;
 
 import java.util.List;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -14,7 +15,7 @@ public class AppUserDetailsService implements UserDetailsService {
 
     private static final String FIND_BY_EMAIL = """
             SELECT u.id, u.email, u.password_hash, u.active AS user_active,
-                   r.name AS role_name, r.active AS role_active
+                    r.name AS role_name, r.active AS role_active
             FROM app_user u
             JOIN role r ON r.id = u.role_id
             WHERE lower(u.email) = lower(:email)
