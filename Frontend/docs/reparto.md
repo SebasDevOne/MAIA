@@ -46,26 +46,27 @@ Antes de subir cambios corre: `npm run lint`, `npm test` y `npm run build`. Los 
 
 ## Jonyer: agente, indicadores y notificaciones
 
-Las rutas ya existen y están protegidas en `app.routes.ts`: `/agente/**` (solo ADMIN), `/indicadores` (ADMIN y SUPERVISOR) y `/notificaciones` (todos). El menú ya tiene sus entradas en `core/layout/nav-items.ts`. Reemplaza la página provisional de cada `*.routes.ts` por las pantallas reales.
+Las rutas están protegidas en `app.routes.ts`: `/agente/**` (solo ADMIN), `/indicadores` (ADMIN y SUPERVISOR) y `/notificaciones` (todos los usuarios autenticados).
 
 **Agente (`features/agent`)**
 
-- [ ] `/agente/bandeja`: `GET /agent/decisions/pending` paginado, de la más antigua a la más reciente.
-- [ ] `/agente/tickets/:id`: expediente con `GET /agent/decisions?ticketId=`. El detalle del ticket ya enlaza aquí con el botón "Asignar técnico y ver expediente".
-- [ ] Vista para cada tipo de `payload` (TRIAGE, ASSIGNMENT, REASSIGNMENT/ESCALATION, HANDOFF), con type guards y una vista genérica de respaldo. El `payload` se trata como dato no confiable.
-- [ ] Revisión `PUT /agent/decisions/{id}/review`: solo decisiones `PENDING`. `CONFIRMED` falla sin categoría y prioridad; `CORRECTED` exige `categoryId` y, si no hay prioridad, `priorityId` (sale de `CatalogService.priorities()`, sin ids fijos). El formulario de revisión necesita pruebas unitarias.
-- [ ] Asignación `POST /agent/tickets/{id}/assignment`: técnico activo, disponible, con cupo y distinto del actual (`CatalogService.technicians()`).
-- [ ] `/agente/ajustes`: `GET /agent/settings` y `PUT /agent/settings/{key}` con el valor como texto, validando los rangos de la tabla de la guía (sección 3.2).
+- [x] `/agente/bandeja`: `GET /agent/decisions/pending` paginado, de la más antigua a la más reciente.
+- [x] `/agente/tickets/:id`: expediente con `GET /agent/decisions?ticketId=` y enlace desde el detalle del ticket.
+- [x] Vistas de `payload` para TRIAGE, ASSIGNMENT, REASSIGNMENT/ESCALATION y HANDOFF, con validación y vista genérica de respaldo.
+- [x] Revisión `PUT /agent/decisions/{id}/review` para decisiones `PENDING`, con validación y pruebas unitarias. El contrato no admite adjuntos.
+- [x] Asignación `POST /agent/tickets/{id}/assignment`: técnico activo, disponible, con cupo y distinto del actual (`CatalogService.technicians()`).
+- [x] `/agente/ajustes`: `GET /agent/settings` y `PUT /agent/settings/{key}` con validación de rangos.
 
 **Indicadores (`features/dashboard`)**
 
-- [ ] `GET /reports/summary` y `GET /reports/technicians`. Sin gráficos de relleno: el backend no da series históricas.
+- [x] `GET /reports/summary` y `GET /reports/technicians`. El backend no ofrece filtros ni series históricas; la carga cuenta asignaciones vigentes en estados no finales, que pueden incluir resueltos.
+- [x] `/reports` y `/reports/**` redirigen a `/indicadores` bajo los mismos permisos.
 - [ ] Si se quiere que sea la portada de ADMIN o SUPERVISOR, se cambia en `core/auth/home-path.ts`.
 
 **Notificaciones (`features/notifications`)**
 
-- [ ] Lista paginada `GET /notifications?unread=&page=&size=`, `PUT /notifications/{id}/read` y `PUT /notifications/read-all`.
-- [ ] Contador en la barra: `GET /notifications/unread-count` cada `APP_CONFIG.notificationsPollMs` (30 s). Se detiene con la pestaña oculta o sin sesión. Como la barra está en `core/layout/shell.ts` y `core` no puede importar de `features`, el servicio del contador va en `core/notifications/` y el número se pinta en el enlace de la campana que ya existe en el shell.
+- [x] Lista paginada `GET /notifications?unread=&page=&size=`, `PUT /notifications/{id}/read` y `PUT /notifications/read-all`.
+- [x] Contador en la barra: `GET /notifications/unread-count` cada `APP_CONFIG.notificationsPollMs` (30 s). El sondeo se detiene con la pestaña oculta o sin sesión y se reanuda al volver.
 
 ## Lizeth: administración
 

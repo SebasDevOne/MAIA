@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SessionService } from '@core/auth/session.service';
+import { NotificationService } from '@core/notifications/notification.service';
 import { Badge } from '@shared/ui/badge';
 import { Icon } from '@shared/ui/icon';
 import { Logo } from '@shared/ui/logo';
@@ -55,11 +56,25 @@ import { ThemeService } from './theme.service';
           routerLink="/notificaciones"
           routerLinkActive="text-primary"
           class="btn btn-ghost relative px-2"
-          aria-label="Notificaciones"
-          title="Notificaciones"
+          [attr.aria-label]="notificationLabel()"
+          [attr.title]="notificationLabel()"
         >
           <app-icon name="bell" [size]="18" />
-          <!-- Contador de no leídas: lo agrega el módulo de notificaciones. -->
+          @if (notifications.unreadCount(); as count) {
+            <span
+              class="bg-danger text-on-primary absolute -top-1 -right-1 rounded-full px-1 text-[10px] font-semibold"
+              aria-hidden="true"
+            >
+              {{ count > 99 ? '99+' : count }}
+            </span>
+          }
+          @if (notifications.countError()) {
+            <span
+              class="text-danger absolute -bottom-1 -right-1 text-xs font-bold"
+              aria-hidden="true"
+              >!</span
+            >
+          }
         </a>
         <button
           type="button"
@@ -205,8 +220,20 @@ import { ThemeService } from './theme.service';
 })
 export class Shell {
   private readonly session = inject(SessionService);
+  protected readonly notifications = inject(NotificationService);
   protected readonly theme = inject(ThemeService);
 
+  protected readonly notificationLabel = computed(() => {
+    const count = this.notifications.unreadCount();
+    if (this.notifications.countError()) {
+      return count === null
+        ? 'Notificaciones: no se pudo actualizar el contador'
+        : `Notificaciones: ${count} no leídas; no se pudo actualizar el contador`;
+    }
+    return count === null
+      ? 'Notificaciones: contador no disponible'
+      : `Notificaciones: ${count} no leídas`;
+  });
   protected readonly profile = this.session.profile;
   protected readonly items = computed(() => navItemsFor(this.session.role()));
   protected readonly home = computed(() => this.session.homePath());

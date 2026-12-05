@@ -50,7 +50,7 @@ Modular por funcionalidad. Cada funcionalidad se carga en diferido y sus rutas s
 ```
 src/app/
   core/            singletons: auth (sesión, interceptor, guards), http (errores, listas paginadas),
-                   config, layout (marco y menú)
+                   notifications (contador y sondeo), config, layout (marco y menú)
   shared/
     ui/            componentes de presentación sin HTTP (etiquetas, estados, paginador, diálogo...)
     forms/         validadores que replican al backend y errores de campo
@@ -60,10 +60,10 @@ src/app/
   features/
     auth/          ingresar y registro
     tickets/       crear, mis tickets, lista por rol y detalle
-    notifications/ lista y contador
+    notifications/ lista paginada y marcado de notificaciones
     dashboard/     indicadores y carga de técnicos
     agent/         bandeja de revisión, expediente, asignación y ajustes
-    administration/ catálogos, técnicos, SLA, artículos y usuarios
+    administration/ catálogos, técnicos, SLA, artículos y usuarios (provisional)
     home/          sin permiso y no encontrado
 ```
 
@@ -73,10 +73,16 @@ Reglas de dependencia, verificadas por ESLint (`npm run lint` falla si se rompen
 - Una funcionalidad nunca importa de otra: lo común sube a `shared`.
 - Entre capas se importa con los alias `@core/*`, `@shared/*` y `@features/*`.
 
+Rutas protegidas principales (los endpoints usan el prefijo `/api`):
+
+- `/agente/**` (ADMIN): bandeja paginada de pendientes (`GET /agent/decisions/pending`, de la más antigua a la más reciente); expediente `/agente/tickets/:id` con vistas validadas para TRIAGE, ASSIGNMENT, REASSIGNMENT, ESCALATION y HANDOFF, y respaldo genérico. Las decisiones `PENDING` se revisan con `PUT /agent/decisions/{id}/review`; la asignación o reasignación manual de técnicos activos, disponibles y con cupo usa `POST /agent/tickets/{id}/assignment`. Los ajustes se leen con `GET /agent/settings` y se guardan por clave con `PUT /agent/settings/{key}`.
+- `/indicadores` (ADMIN y SUPERVISOR): resumen y carga vigente por técnico con `GET /reports/summary` y `GET /reports/technicians`. `/reports` y `/reports/**` redirigen allí con los mismos permisos. La portada por rol se configura en `core/auth/home-path.ts`.
+- `/notificaciones` (usuarios autenticados): lista paginada con filtro de no leídas (`GET /notifications`), marcado individual (`PUT /notifications/{id}/read`) y masivo (`PUT /notifications/read-all`). El contador de la barra consulta `GET /notifications/unread-count` cada `APP_CONFIG.notificationsPollMs` (30 s); el sondeo se detiene sin sesión o con la pestaña oculta (`visibilitychange`) y se reanuda al volver.
+
 Convenciones:
 
-- Estado con signals en stores por funcionalidad, provistos en sus rutas. Solo la sesión es global. Sin NgRx.
-- HTTP únicamente en los servicios de `data-access`. RxJS para flujos asíncronos y signals para el estado de la vista.
+- Estado con signals en stores por funcionalidad, provistos en sus rutas. Son globales la sesión y el contador de notificaciones. Sin NgRx.
+- HTTP únicamente en los servicios de `data-access` y `core/notifications`. RxJS para flujos asíncronos y signals para el estado de la vista.
 - Componentes `OnPush` con `input()`/`output()`, control de flujo nativo e `inject()`. Formularios reactivos tipados.
 - Cada vista con datos cubre cargando, vacío, error con reintento y éxito. Los envíos bloquean el doble clic.
 - Ningún componente lee `error.error`: todo error pasa por `toAppError` (`core/http/app-error.ts`).
@@ -103,11 +109,14 @@ Si el backend llega a ofrecer el refresh token en una cookie `HttpOnly`, convien
 
 ## Pruebas
 
-`npm test` corre las pruebas unitarias. Cubren:
+`npm test` corre las pruebas unitarias (118 aprobadas en la última ejecución). Cubren:
 
 - La sesión: renovación única con peticiones concurrentes, un solo reintento, rotación hecha por otra pestaña, cierre ante 401 del refresh, error de red, restauración y evento `storage`.
 - El interceptor, los guards por rol, el menú por rol y el normalizador de errores (sin red, 400 con y sin campos, 401, 403, 404, 409, 429 con `Retry-After`, 5xx y HTML).
 - Los validadores, los filtros de la lista en la URL, el sondeo del ticket recién creado y los formularios de crear ticket y cambio de estado.
+- El agente: consulta paginada de pendientes, expediente y respaldo del payload, validación de revisión y conflictos, asignación manual y validación de ajustes.
+- El tablero de indicadores, sus estados y los guards y redirecciones de `/indicadores` y `/reports/**`.
+- Las notificaciones: lista, filtros, marcado individual y masivo, badge y sondeo de 30 s ante cambios de visibilidad y cierre de sesión.
 
 ## Equipo
 

@@ -1,13 +1,14 @@
 import { Routes } from '@angular/router';
+import { NotificationsStore } from './data-access/notifications.store';
 
 /**
- * Rutas de Notificaciones. Protegidas por rol en app.routes.ts.
- * TODO: reemplazar la página provisional por las pantallas reales (ver docs/reparto.md).
+ * Rutas de notificaciones. Exigen sesión en app.routes.ts.
  */
 export const NOTIFICATION_ROUTES: Routes = [
   {
     path: '',
     title: 'Notificaciones · MAIA',
-    loadComponent: () => import('./pages/placeholder-page').then((m) => m.PlaceholderPage),
+    providers: [NotificationsStore],
+    loadComponent: () => import('./pages/notifications-page').then((m) => m.NotificationsPage),
   },
 ];

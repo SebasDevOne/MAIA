@@ -1,4 +1,5 @@
 import { PriorityName, TicketStatus } from '@shared/domain/enums';
+export type { TicketActions, TicketDetail, TicketSla } from '@shared/domain/ticket-detail';
 
 /** `POST /api/tickets` (201). */
 export interface CreatedTicket {
@@ -73,53 +74,6 @@ export const EMPTY_FILTER: TicketFilter = {
   q: null,
   sort: null,
 };
-
-export interface TicketActions {
-  /** Estados a los que el usuario actual puede llevar el ticket. Los botones salen de aquí. */
-  statuses: TicketStatus[];
-  canChangePriority: boolean;
-  canAssign: boolean;
-  canComment: boolean;
-  canCommentInternally: boolean;
-  canUseSuggestions: boolean;
-}
-
-export interface TicketSla {
-  responseDueAt: string | null;
-  resolutionDueAt: string | null;
-  firstResponseAt: string | null;
-  atRisk: boolean;
-  breached: boolean;
-}
-
-/** `GET /api/tickets/{id}` (también lo devuelven los PUT de estado y prioridad). */
-export interface TicketDetail {
-  id: number;
-  code: string;
-  title: string;
-  description: string;
-  status: TicketStatus;
-  priorityId: number | null;
-  priority: PriorityName | null;
-  categoryId: number | null;
-  categoryName: string | null;
-  requester: {
-    id: number;
-    fullName: string;
-    email: string;
-    customerId: number | null;
-    customerName: string | null;
-  };
-  technician: { id: number; fullName: string } | null;
-  solution: string | null;
-  requiresReview: boolean;
-  sla: TicketSla | null;
-  createdAt: string;
-  updatedAt: string;
-  resolvedAt: string | null;
-  closedAt: string | null;
-  actions: TicketActions;
-}
 
 export interface TicketHistoryEntry {
   id: number;

@@ -47,6 +47,14 @@ export const routes: Routes = [
           import('@features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
       {
+        path: 'reports',
+        canMatch: [roleGuard('ADMIN', 'SUPERVISOR')],
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: '/indicadores' },
+          { path: '**', redirectTo: '/indicadores' },
+        ],
+      },
+      {
         path: 'agente',
         canMatch: [roleGuard('ADMIN')],
         loadChildren: () => import('@features/agent/agent.routes').then((m) => m.AGENT_ROUTES),
