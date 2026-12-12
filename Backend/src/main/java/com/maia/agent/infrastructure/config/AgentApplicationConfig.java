@@ -122,6 +122,7 @@ public class AgentApplicationConfig {
                                 CircuitBreaker llmCircuitBreaker, MeterRegistry meterRegistry) {
         AgentProperties.Llm llm = properties.llm();
         HttpClient httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofMillis(llm.connectTimeoutMs()))
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);

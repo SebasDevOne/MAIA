@@ -10,7 +10,7 @@ Copiar `.env.example` a `.env` dentro de `IA/`. El `.env` no se versiona.
 |----------|-------------|-----|
 | `GEMINI_API_KEY` | Sí | Clave de la API de Gemini. |
 | `IA_SERVICE_API_KEY` | Sí | Clave que debe enviar quien consuma el servicio. Sin ella no arranca. |
-| `GEMINI_MODEL` | No | Modelo a usar. Por defecto `gemini-3.5-flash`. |
+| `GEMINI_MODEL` | No | Modelo a usar. Por defecto `gemini-3.5-flash-lite`. |
 | `PORT` | No | Se lee, pero el puerto real lo fija el comando de `uvicorn`. |
 
 En el `.env` de la raíz del repositorio, el backend necesita estas dos variables, y la clave debe ser la misma:

@@ -1,6 +1,7 @@
 package com.maia.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -113,7 +114,7 @@ class AgentInfrastructureIT extends AbstractAgentIT {
         mvc.perform(get("/actuator/metrics/maia.agent.triage")
                         .header("Authorization", "Bearer " + login("admin@maia.local", "clave-segura")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.availableTags[?(@.tag == 'outcome')].values[0]").value("retry_scheduled"));
+                .andExpect(jsonPath("$.availableTags[?(@.tag == 'outcome')].values[*]", hasItem("retry_scheduled")));
         // El health sigue abierto para el balanceador
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
