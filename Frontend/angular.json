@@ -26,6 +26,9 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
+            "define": {
+              "__MAIA_API_URL__": "\"/api\""
+            },
             "assets": [
               {
                 "glob": "**/*",

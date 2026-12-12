@@ -34,6 +34,12 @@ Abre `http://localhost:4200`. El servidor de desarrollo reenvía `/api` y `/actu
 
 Una base recién creada no tiene categorías ni técnicos: se crean desde **Administración** con la cuenta ADMIN del `.env`, o se cargan los datos de demostración.
 
+### Despliegue en Vercel
+
+En Vercel configura el directorio raíz como `Frontend`, el comando de build como `npm run build` y la salida como `dist/maia/browser`. Define `MAIA_API_URL` en los entornos de Vercel con la URL pública base de la API, incluyendo `/api` (por ejemplo, `https://api.ejemplo.com/api`), y vuelve a desplegar. Esta variable se incorpora durante el build al JavaScript del navegador, por lo que la URL no es un secreto. Si no está definida, el frontend conserva `/api`, que funciona con el proxy local/Docker pero no apunta automáticamente a un backend externo en Vercel.
+
+Como el navegador llamará al backend desde el dominio de Vercel, configura también `MAIA_CORS_ALLOWED_ORIGINS` en el backend con el origen exacto del frontend, por ejemplo `https://maia.vercel.app`. La API debe estar publicada por HTTPS. Configura la variable para Production y Preview según los entornos que vayas a utilizar.
+
 ### Instalar MAIA como aplicación (PWA)
 
 La build de producción incluye el manifiesto y el service worker de Angular. En un navegador compatible, usa **Instalar aplicación** desde el menú del navegador para añadir MAIA al escritorio o a la pantalla de inicio. El service worker guarda la interfaz y sus recursos estáticos para que el shell de la aplicación pueda abrirse sin conexión; las funciones que consultan o modifican tickets siguen necesitando el backend.

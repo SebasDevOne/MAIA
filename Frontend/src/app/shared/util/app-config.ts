@@ -1,5 +1,7 @@
 import { InjectionToken } from '@angular/core';
 
+declare const __MAIA_API_URL__: string;
+
 /** Valores de entorno que el resto del código lee de un solo lugar. */
 export interface AppConfig {
   /** Prefijo de la API. En desarrollo es relativo y lo resuelve el proxy de Angular. */
@@ -11,7 +13,7 @@ export interface AppConfig {
 }
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
-  apiUrl: '/api',
+  apiUrl: typeof __MAIA_API_URL__ === 'string' ? __MAIA_API_URL__ : '/api',
   notificationsPollMs: 30_000,
   ticketPoll: { initialMs: 2_000, factor: 1.5, maxMs: 20_000, maxAttempts: 15 },
 };
