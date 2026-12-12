@@ -65,51 +65,7 @@ function compareInteger(digits: string, scale: number, bound: number): number {
   selector: 'app-agent-setting-form',
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <article class="panel p-4">
-      <h2 class="text-sm font-semibold">{{ setting().key }}</h2>
-      @if (setting().description; as description) {
-        <p class="text-muted mt-1 text-sm">{{ description }}</p>
-      }
-      @if (rule(); as limits) {
-        <form
-          [formGroup]="form"
-          (ngSubmit)="submit()"
-          novalidate
-          class="mt-3 flex flex-wrap items-end gap-3"
-        >
-          <div>
-            <label class="field-label" [for]="'setting-' + setting().key">
-              Valor ({{ limits.min }}–{{ limits.max }}{{ limits.integer ? ', entero' : '' }})
-            </label>
-            <input
-              class="input"
-              [id]="'setting-' + setting().key"
-              formControlName="value"
-              inputmode="decimal"
-              [attr.aria-invalid]="form.controls.value.touched && form.controls.value.invalid"
-              [attr.aria-describedby]="'setting-error-' + setting().key"
-            />
-            <p
-              class="text-danger mt-1 text-xs"
-              [id]="'setting-error-' + setting().key"
-              aria-live="polite"
-            >
-              {{ form.controls.value.touched ? error(form.controls.value.errors) : '' }}
-            </p>
-          </div>
-          <button type="submit" class="btn btn-primary" [disabled]="busy()">
-            {{ busy() ? 'Guardando…' : 'Guardar' }}
-          </button>
-        </form>
-      } @else {
-        <p class="text-warning mt-2 text-sm">
-          No se puede editar esta clave: sus reglas de validación son desconocidas.
-        </p>
-        <p class="text-sm">Valor actual: {{ setting().value }}</p>
-      }
-    </article>
-  `,
+  templateUrl: './setting-form.html',
 })
 export class SettingForm {
   readonly setting = input.required<AgentSetting>();

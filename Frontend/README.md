@@ -7,7 +7,7 @@ Hecho con Angular 21 (componentes standalone, sin zone.js), TypeScript estricto 
 ## Requisitos
 
 - Node.js 20.19, 22.12 o 24 en adelante (los que admite Angular 21) y npm 11.
-- El backend corriendo en `http://localhost:8080` (con Docker o con Maven).
+- El backend corriendo en `http://localhost:18080` (con Docker o con Maven).
 
 ## Cómo levantarlo
 
@@ -30,7 +30,7 @@ npm install
 npm start
 ```
 
-Abre `http://localhost:4200`. El servidor de desarrollo reenvía `/api` y `/actuator` al backend con el proxy de `proxy.conf.json`, así que el código siempre pide rutas relativas y no hay problemas de CORS. Si el backend corre en otro puerto, cambia `target` en ese archivo.
+Abre `http://localhost:4200`. El servidor de desarrollo reenvía `/api` y `/actuator` al backend con el proxy de `proxy.conf.json`, así que el código siempre pide rutas relativas y no hay problemas de CORS. Por defecto el backend publicado está en `http://localhost:18080`; si cambia `MAIA_BACKEND_PORT`, actualiza `target` en ese archivo.
 
 Una base recién creada no tiene categorías ni técnicos: se crean desde **Administración** con la cuenta ADMIN del `.env`, o se cargan los datos de demostración.
 

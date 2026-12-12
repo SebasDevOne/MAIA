@@ -29,7 +29,7 @@ Roles: **A** ADMIN, **S** SUPERVISOR, **T** TECHNICIAN, **C** CUSTOMER.
 | 429 | Demasiados intentos de login; respeta `Retry-After` |
 | 500 | Error inesperado |
 
-**CORS.** Se permiten los orígenes de `MAIA_CORS_ALLOWED_ORIGINS` (por defecto `http://localhost:4200`), sin cookies. El navegador puede leer `Retry-After` y `X-Total-Count`.
+**CORS.** Se permiten los orígenes de `MAIA_CORS_ALLOWED_ORIGINS` (por defecto `http://localhost:4200,http://localhost:4300`), sin cookies. El navegador puede leer `Retry-After` y `X-Total-Count`.
 
 ## Sesión
 

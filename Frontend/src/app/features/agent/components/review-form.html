@@ -1,0 +1,67 @@
+<form
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+      class="border-line mt-3 space-y-3 border-t pt-3"
+    >
+      <h3 class="font-semibold">Revisar decisión</h3>
+      <div>
+        <label class="field-label" [for]="'review-action-' + decisionId()">Acción</label>
+        <select class="input" [id]="'review-action-' + decisionId()" formControlName="action">
+          <option value="CONFIRMED">Confirmar</option>
+          <option value="CORRECTED">Corregir</option>
+        </select>
+      </div>
+      @if (form.controls.action.value === 'CORRECTED') {
+        <div>
+          <label class="field-label" [for]="'review-category-' + decisionId()">Categoría</label>
+          <select
+            class="input"
+            [id]="'review-category-' + decisionId()"
+            formControlName="categoryId"
+          >
+            <option [ngValue]="null">Selecciona una categoría</option>
+            @for (category of categories(); track category.id) {
+              <option [ngValue]="category.id">{{ category.name }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="field-label" [for]="'review-priority-' + decisionId()">
+            Prioridad {{ currentPriorityId() === null ? '(obligatoria)' : '(opcional)' }}
+          </label>
+          <select
+            class="input"
+            [id]="'review-priority-' + decisionId()"
+            formControlName="priorityId"
+          >
+            <option [ngValue]="null">
+              {{
+                currentPriorityId() === null
+                  ? 'Selecciona una prioridad'
+                  : 'Conservar la prioridad actual'
+              }}
+            </option>
+            @for (priority of priorities(); track priority.id) {
+              <option [ngValue]="priority.id">{{ label(priority.name) }}</option>
+            }
+          </select>
+        </div>
+      }
+      @if (submitted && form.errors; as errors) {
+        <p class="text-danger text-sm" role="alert">
+          @if (errors['unclassified']) {
+            El ticket no tiene categoría y prioridad; debes corregirlo.
+          }
+          @if (errors['category']) {
+            Selecciona una categoría activa.
+          }
+          @if (errors['priority']) {
+            Selecciona una prioridad válida.
+          }
+        </p>
+      }
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">
+        {{ busy() ? 'Guardando…' : 'Guardar revisión' }}
+      </button>
+    </form>

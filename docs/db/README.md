@@ -67,7 +67,7 @@ docker compose exec -T postgres psql -U maia -d maia < docs/db/02-probar-restric
 bash docs/db/03-verificar-persistencia.sh
 ```
 
-Los archivos `01` y `04` también se pueden ejecutar desde la herramienta de base de datos de IntelliJ (`localhost:5432`, base, usuario y clave `maia`). El `02` usa comandos propios de `psql`.
+Los archivos `01` y `04` también se pueden ejecutar desde la herramienta de base de datos de IntelliJ (`localhost:15432`, base, usuario y clave `maia`). El `02` usa comandos propios de `psql`.
 
 ## Cómo leer los resultados
 
