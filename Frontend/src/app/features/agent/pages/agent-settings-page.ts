@@ -18,7 +18,7 @@ import { AgentSetting } from '../models/agent.models';
   selector: 'app-agent-settings-page',
   imports: [PageHeader, Alert, Empty, ErrorState, Loading, SettingForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: './agent-setting-page.html',
+  templateUrl: './agent-setting-page.html'
 })
 export class AgentSettingsPage implements OnInit {
   private readonly api = inject(AgentService);

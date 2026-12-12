@@ -17,7 +17,24 @@ import {
   hasActiveFilters,
 } from '../data-access/ticket-filter-params';
 import { TicketListStore } from '../data-access/ticket-list.store';
-import { EMPTY_FILTER, TicketFilter } from '../models/ticket.models';
+import { EMPTY_FILTER, TicketFilter, TicketSummary } from '../models/ticket.models';
+
+const MANUALLY_ASSIGNABLE_STATUSES: ReadonlySet<TicketSummary['status']> = new Set([
+  'IN_TRIAGE',
+  'ASSIGNED',
+  'IN_PROGRESS',
+  'ESCALATED',
+  'REOPENED',
+]);
+
+export function canManuallyAssign(ticket: TicketSummary): boolean {
+  return (
+    MANUALLY_ASSIGNABLE_STATUSES.has(ticket.status) &&
+    !ticket.requiresReview &&
+    ticket.categoryId !== null &&
+    ticket.priority !== null
+  );
+}
 
 @Component({
   selector: 'app-ticket-list-page',
@@ -86,6 +103,9 @@ import { EMPTY_FILTER, TicketFilter } from '../models/ticket.models';
               @if (!isTechnician()) {
                 <th scope="col">Técnico</th>
               }
+              @if (isAdmin()) {
+                <th scope="col">Acciones</th>
+              }
               <th scope="col">Vence</th>
             </tr>
           </thead>
@@ -115,6 +135,29 @@ import { EMPTY_FILTER, TicketFilter } from '../models/ticket.models';
                       {{ t.technicianName }}
                     } @else {
                       <span class="text-muted">Sin asignar</span>
+                    }
+                  </td>
+                }
+                @if (isAdmin()) {
+                  <td class="whitespace-nowrap">
+                    @if (t.requiresReview) {
+                      <a
+                        [routerLink]="['/agente/tickets', t.id]"
+                        class="btn btn-ghost"
+                        [attr.aria-label]="'Revisar ' + t.code"
+                      >
+                        Revisar
+                      </a>
+                    } @else if (isManuallyAssignable(t)) {
+                      <a
+                        [routerLink]="['/agente/tickets', t.id]"
+                        class="btn btn-ghost"
+                        [attr.aria-label]="'Asignar técnico a ' + t.code"
+                      >
+                        Asignar
+                      </a>
+                    } @else {
+                      <span class="text-muted">—</span>
                     }
                   </td>
                 }
@@ -158,6 +201,8 @@ export class TicketListPage {
   protected readonly list = inject(TicketListStore).list;
   protected readonly empty = EMPTY_FILTER;
 
+  protected readonly isAdmin = computed(() => this.session.role() === 'ADMIN');
+  protected readonly isManuallyAssignable = canManuallyAssign;
   protected readonly isTechnician = computed(() => this.session.role() === 'TECHNICIAN');
   protected readonly title = computed(() =>
     this.isTechnician() ? 'Mis tickets asignados' : 'Tickets',

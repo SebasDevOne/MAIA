@@ -70,12 +70,12 @@ Las rutas están protegidas en `app.routes.ts`: `/agente/**` (solo ADMIN), `/ind
 
 ## Lizeth: administración
 
-La ruta `/administracion/**` ya existe, protegida para ADMIN, con su entrada en el menú. Reemplaza la página provisional de `administration.routes.ts`.
+La ruta `/administracion/**` está protegida para ADMIN y ya carga las pantallas reales bajo un menú de secciones. `/administracion` abre Categorías; las rutas desconocidas también redirigen allí.
 
-- [ ] Empieza por **categorías** como patrón (lista, crear, editar, desactivar) y replícalo en los demás. Tras crear o editar una categoría, llama a `CatalogService.clear()`.
-- [ ] Tipos de cliente, clientes, técnicos y sus especialidades (`/technicians/{id}/skills`), reglas SLA (sin botón de eliminar), artículos y usuarios y roles.
-- [ ] Los PUT reemplazan el recurso completo: envía siempre todos los campos. Si omites `available`, el técnico queda no disponible.
-- [ ] DELETE es borrado lógico: botón "Desactivar" con `<app-confirm-dialog>`. Los inactivos se listan y reactivan en `/administration/archived/{recurso}`.
-- [ ] 409 al desactivar (categoría o cliente con tickets abiertos, tipo de cliente con clientes activos, técnico con tickets asignados): muestra el `detail` y recarga.
-- [ ] Validaciones de la tabla de la sección 5 de la guía, con `textRule` y `numberRule`. Para patrones con `\p{L}` usa la bandera `u`.
-- [ ] Usuarios: lista paginada con filtros `role`, `active` y `q`; crear (contraseña con `passwordPolicy()`), cambiar rol, cliente y activo. Nadie puede cambiar su propio rol ni desactivarse.
+- [x] Categorías: listar, crear, editar y desactivar; limpia `CatalogService` después de cambios.
+- [x] Tipos de cliente, clientes, técnicos y especialidades (`/technicians/{id}/skills`), reglas SLA, artículos y usuarios/roles.
+- [x] Los PUT reemplazan el recurso completo: se envían todos los campos. El técnico siempre envía `available`.
+- [x] DELETE es borrado lógico con `<app-confirm-dialog>`; la sección **Inactivos** permite reactivar registros.
+- [x] Los errores 409 al desactivar se muestran y la lista se recarga.
+- [x] Formularios validados con `textRule`, `numberRule` y las reglas compartidas del backend.
+- [x] Usuarios: lista paginada y filtros `role`, `active`, `q`; creación, cambio de rol/cliente/estado. No se permite cambiar el propio rol ni desactivarse.
