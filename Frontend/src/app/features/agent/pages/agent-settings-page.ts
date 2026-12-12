@@ -18,46 +18,7 @@ import { AgentSetting } from '../models/agent.models';
   selector: 'app-agent-settings-page',
   imports: [PageHeader, Alert, Empty, ErrorState, Loading, SettingForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <app-page-header
-      title="Ajustes del agente"
-      subtitle="Los cambios se aplican al guardar cada parámetro."
-    >
-      <button
-        type="button"
-        class="btn btn-secondary"
-        (click)="load()"
-        [disabled]="loading() || saving() !== null"
-      >
-        Actualizar
-      </button>
-    </app-page-header>
-    @if (error(); as error) {
-      <app-error-state [message]="error.message" (retry)="load()" />
-    } @else if (loading()) {
-      <app-loading variant="block" label="Cargando ajustes…" />
-    } @else {
-      @if (saveError(); as error) {
-        <app-alert tone="danger" class="mb-3 block">{{ error.message }}</app-alert>
-      }
-      @if (message(); as message) {
-        <app-alert tone="success" class="mb-3 block">{{ message }}</app-alert>
-      }
-      @if (settings().length === 0) {
-        <app-empty title="No hay ajustes disponibles" />
-      } @else {
-        <div class="space-y-3">
-          @for (setting of settings(); track setting.key) {
-            <app-agent-setting-form
-              [setting]="setting"
-              [busy]="saving() !== null"
-              (save)="save($event.key, $event.value)"
-            />
-          }
-        </div>
-      }
-    }
-  `,
+  template: './agent-setting-page.html',
 })
 export class AgentSettingsPage implements OnInit {
   private readonly api = inject(AgentService);

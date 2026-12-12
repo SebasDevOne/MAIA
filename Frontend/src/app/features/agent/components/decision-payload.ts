@@ -24,21 +24,7 @@ function scalar(value: unknown): value is string | number | boolean | null {
   selector: 'app-decision-payload',
   imports: [JsonPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (fields(); as details) {
-      <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        @for (field of details; track field.label) {
-          <dt class="text-muted">{{ field.label }}</dt>
-          <dd class="break-words">{{ field.value === null ? 'No disponible' : field.value }}</dd>
-        }
-      </dl>
-    } @else {
-      <p class="text-muted mt-2 text-sm">Detalles adicionales de la decisión:</p>
-      <pre
-        class="bg-surface-alt mt-1 overflow-x-auto rounded p-2 text-xs whitespace-pre-wrap break-words"
-        >{{ decision().payload | json }}</pre>
-    }
-  `,
+  templateUrl: './decision-payload.html'
 })
 export class DecisionPayload {
   readonly decision = input.required<AgentDecision>();
