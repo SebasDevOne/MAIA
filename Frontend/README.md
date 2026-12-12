@@ -34,6 +34,12 @@ Abre `http://localhost:4200`. El servidor de desarrollo reenvía `/api` y `/actu
 
 Una base recién creada no tiene categorías ni técnicos: se crean desde **Administración** con la cuenta ADMIN del `.env`, o se cargan los datos de demostración.
 
+### Instalar MAIA como aplicación (PWA)
+
+La build de producción incluye el manifiesto y el service worker de Angular. En un navegador compatible, usa **Instalar aplicación** desde el menú del navegador para añadir MAIA al escritorio o a la pantalla de inicio. El service worker guarda la interfaz y sus recursos estáticos para que el shell de la aplicación pueda abrirse sin conexión; las funciones que consultan o modifican tickets siguen necesitando el backend.
+
+El service worker se registra solo en producción. Para probarlo, ejecuta MAIA con Docker en `http://localhost:4300` (localhost se considera un contexto seguro) o sírvela desde un sitio con HTTPS. No se cachean las respuestas de la API.
+
 ### Scripts
 
 | Comando | Qué hace |
