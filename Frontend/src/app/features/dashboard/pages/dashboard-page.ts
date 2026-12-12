@@ -8,6 +8,7 @@ import { DashboardStore } from '../data-access/dashboard.store';
   selector: 'app-dashboard-page',
   imports: [Badge, PageHeader, Empty, ErrorState, Loading],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './dashboard-page.html',
 })
 export class DashboardPage implements OnInit {
   protected readonly store = inject(DashboardStore);

@@ -17,7 +17,7 @@ Deben existir `.env` (raíz) e `IA/.env`. `IA_SERVICE_API_KEY` y `MAIA_AGENT_LLM
 | Levanta la base y la IA, para correr el backend en IntelliJ | `docker compose up -d postgres ia-service` |
 | Levanta solo la base de datos | `docker compose up -d postgres` |
 
-Para correr el backend en IntelliJ, el `.env` necesita `MAIA_AGENT_LLM_BASE_URL=http://localhost:8000` y el backend de Docker debe estar detenido (`docker compose stop backend`), porque ambos usan el puerto 8080.
+Para correr el backend en IntelliJ, el `.env` necesita `MAIA_AGENT_LLM_BASE_URL=http://localhost:18000` y el backend de Docker debe estar detenido (`docker compose stop backend`), porque ambos competirían por el puerto publicado del backend.
 
 ## Aplicar cambios en un `.env`
 

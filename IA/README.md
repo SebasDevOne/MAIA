@@ -16,7 +16,7 @@ Copiar `.env.example` a `.env` dentro de `IA/`. El `.env` no se versiona.
 En el `.env` de la raíz del repositorio, el backend necesita estas dos variables, y la clave debe ser la misma:
 
 ```bash
-MAIA_AGENT_LLM_BASE_URL=http://localhost:8000
+MAIA_AGENT_LLM_BASE_URL=http://localhost:18000
 MAIA_AGENT_LLM_API_KEY=el-mismo-valor-de-IA_SERVICE_API_KEY
 ```
 
@@ -38,7 +38,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m uvicorn app.main:app --port 8000
 ```
 
-Para comprobar que está arriba, `GET http://localhost:8000/health` responde `{"status":"ok"}`. FastAPI publica la documentación interactiva en `http://localhost:8000/docs`.
+Para comprobar que está arriba, `GET http://localhost:18000/health` responde `{"status":"ok"}`. FastAPI publica la documentación interactiva en `http://localhost:18000/docs`.
 
 ## 3. API
 

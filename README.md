@@ -27,9 +27,9 @@ docker compose up -d --build
 | Servicio | Dirección |
 |----------|-----------|
 | Aplicación web | http://localhost:4300 |
-| API del backend | http://localhost:8080/api |
-| Salud del backend | http://localhost:8080/actuator/health |
-| Servicio de IA | http://localhost:8000/docs |
+| API del backend | http://localhost:18080/api |
+| Salud del backend | http://localhost:18080/actuator/health |
+| Servicio de IA | http://localhost:18000/docs |
 
 Los puertos se cambian en el `.env` con `MAIA_FRONTEND_PORT`, `MAIA_BACKEND_PORT`, `MAIA_DB_PORT` y `MAIA_IA_PORT`. Los demás comandos de Docker (registros, reinicios, respaldos) están en [docs/comandos-docker.md](docs/comandos-docker.md).
 
@@ -50,5 +50,5 @@ Las cuentas que crea, con su rol y para qué sirve cada una, están en [docs/db/
 Cada carpeta se puede desarrollar por separado, sin construir las imágenes de las otras:
 
 - **Backend:** `docker compose up -d postgres ia-service` y luego, desde `Backend/`, `./mvnw spring-boot:run`. Lee el `.env` de la raíz.
-- **Frontend:** con el backend arriba, desde `Frontend/`, `npm install` y `npm start`. Abre http://localhost:4200 y reenvía `/api` al puerto 8080.
+- **Frontend:** con el backend arriba, desde `Frontend/`, `npm install` y `npm start`. Abre http://localhost:4200 y reenvía `/api` al puerto 18080.
 - **IA:** desde `IA/`, con su entorno virtual de Python (ver su README).

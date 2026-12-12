@@ -24,64 +24,7 @@ import { AuthCard } from '../components/auth-card';
   selector: 'app-login-page',
   imports: [ReactiveFormsModule, RouterLink, AuthCard, FieldError, Alert],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <app-auth-card title="Iniciar sesión" subtitle="Ingresa con tu correo para continuar.">
-      @if (registered()) {
-        <app-alert tone="success" class="mb-4 block">
-          Cuenta creada. Ingresa con tu correo y contraseña.
-        </app-alert>
-      }
-      @if (error(); as e) {
-        <app-alert tone="danger" class="mb-4 block">{{ e }}</app-alert>
-      }
-      @if (lockedSeconds() > 0) {
-        <app-alert tone="warning" class="mb-4 block">
-          Por seguridad el ingreso está bloqueado. Podrás intentarlo de nuevo en
-          <strong>{{ lockedText() }}</strong>.
-        </app-alert>
-      }
-
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-4">
-        <div>
-          <label class="field-label" for="email">Correo</label>
-          <input
-            id="email"
-            type="email"
-            class="input"
-            formControlName="email"
-            autocomplete="username"
-            [attr.aria-invalid]="invalid(form.controls.email)"
-            aria-describedby="email-error"
-          />
-          <app-field-error id="email-error" [control]="form.controls.email" />
-        </div>
-        <div>
-          <label class="field-label" for="password">Contraseña</label>
-          <input
-            id="password"
-            type="password"
-            class="input"
-            formControlName="password"
-            autocomplete="current-password"
-            [attr.aria-invalid]="invalid(form.controls.password)"
-            aria-describedby="password-error"
-          />
-          <app-field-error id="password-error" [control]="form.controls.password" />
-        </div>
-        <button
-          type="submit"
-          class="btn btn-primary w-full py-2.5"
-          [disabled]="submitting() || lockedSeconds() > 0"
-        >
-          {{ submitting() ? 'Ingresando…' : 'Ingresar' }}
-        </button>
-      </form>
-
-      <p footer>
-        ¿No tienes cuenta? <a routerLink="/registro" class="text-primary underline">Regístrate</a>
-      </p>
-    </app-auth-card>
-  `,
+  templateUrl: './login-page.html',
 })
 export class LoginPage implements OnInit {
   private readonly session = inject(SessionService);

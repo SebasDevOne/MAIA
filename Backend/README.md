@@ -24,7 +24,7 @@ cd Backend
 
 Así el agente trabaja con un clasificador simulado, salvo que se defina `MAIA_AGENT_LLM_BASE_URL`. Para levantar todo en contenedores (base, backend y servicio de IA) se usa `docker compose up -d --build`, desde la raíz, que además necesita `IA/.env` (ver su [README](../IA/README.md)).
 
-Los puertos publicados por Docker Compose se pueden cambiar en el `.env` con `MAIA_BACKEND_PORT` (8080), `MAIA_DB_PORT` (5432) y `MAIA_IA_PORT` (8000). Solo cambia el puerto del equipo; dentro de los contenedores son fijos. Si cambias el de la base y ejecutas el backend fuera de Docker, ajusta también `MAIA_DB_URL`.
+Los puertos publicados por Docker Compose se pueden cambiar en el `.env` con `MAIA_BACKEND_PORT` (18080), `MAIA_DB_PORT` (15432) y `MAIA_IA_PORT` (18000). Solo cambia el puerto del equipo; dentro de los contenedores son fijos. Si cambias el de la base y ejecutas el backend fuera de Docker, ajusta también `MAIA_DB_URL`.
 
 Las migraciones de Flyway están en `Backend/src/main/resources/db/migration` y Hibernate arranca en modo `validate`. Por lo cual, si alguien cambia una entidad sin su migración, la aplicación no levanta, y prefiero que falle al arrancar a que falle en producción con un dato a medias.
 
@@ -32,7 +32,7 @@ Las migraciones de Flyway están en `Backend/src/main/resources/db/migration` y 
 
 La seguridad base usa Spring Security con tokens JWT firmados con HS256 y sin sesión. Todo endpoint queda cerrado por defecto: si un compañero agrega un controlador y olvida declarar reglas, igual exige token. Son públicos `POST /api/auth/login`, `register`, `refresh`, `logout` y `/actuator/health`; `/api/agent/**` y `/api/administration/**` exigen el rol ADMIN, y `/api/reports/**`, ADMIN o SUPERVISOR. En los tickets, cada usuario ve solo los que le corresponden.
 
-El frontend puede llamar desde los orígenes de `MAIA_CORS_ALLOWED_ORIGINS` (por defecto `http://localhost:4200`). Todos los errores, incluidos 401 y 403, usan el mismo formato `ProblemDetail`, descrito en [docs/api.md](../docs/api.md).
+El frontend puede llamar desde los orígenes de `MAIA_CORS_ALLOWED_ORIGINS` (por defecto `http://localhost:4200,http://localhost:4300`). Todos los errores, incluidos 401 y 403, usan el mismo formato `ProblemDetail`, descrito en [docs/api.md](../docs/api.md).
 
 El login valida contra `user_account` y `role`. Un usuario o un rol inactivo no puede entrar, y el mensaje de error es siempre el mismo ("Credenciales inválidas"), para no revelar si el correo existe. El primer administrador se puede crear desde el `.env` con `MAIA_BOOTSTRAP_ADMIN_*`; solo se inserta si ese correo no existe.
 
