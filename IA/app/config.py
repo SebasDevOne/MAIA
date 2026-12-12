@@ -18,5 +18,5 @@ def load_settings() -> Settings:
         gemini_api_key=os.environ["GEMINI_API_KEY"],
         ia_service_api_key=ia_service_api_key,
         port=int(os.environ.get("PORT", "8000")),
-        gemini_model=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash"),
+        gemini_model=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     )
